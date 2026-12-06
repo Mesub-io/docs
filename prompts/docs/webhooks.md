@@ -11,3 +11,7 @@ happen, payment_failed with no retry, ended with plan_ended.
 The access events and sequence from backend PR #507, #502 and issue #425:
 sent only on an effective access flip, and sent (ACCESS_EVENTS=on,
 src/access/access-flips.ts).
+
+Updated for docs #149: on subscription.access_revoked, re-check hasAccess
+when the merchant sells once too. A detail.still_has_access field (backend
+#802) is not merged: not documented.

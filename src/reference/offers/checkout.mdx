@@ -1,0 +1,154 @@
+---
+$schema: https://holocron.so/frontmatter.json
+title: "Create a checkout link"
+sidebarTitle: "Create a checkout link"
+description: "A link for one customer to pay one offer, on Mesub's checkout page: they connect a wallet and pay, with no Mesub account. You get back the customer's open..."
+api: "POST /v1/offers/{id}/checkouts"
+hideTitle: true
+gridGap: 36
+---
+
+import { Endpoint } from '../../components/api/endpoint'
+
+<Aside full>
+
+<RequestExample>
+
+```bash title="cURL" lines=false
+curl -X POST "https://api.mesub.io/v1/offers/cmiq7x2k40001s6v3h8d2a9fz/checkouts" \
+  -H "Authorization: Bearer $MESUB_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+  "external_id": "user_42",
+  "email": "ada@example.com",
+  "success_url": "https://example.com/thanks",
+  "cancel_url": "https://example.com/pricing"
+}'
+```
+```ts title="@mesub/node" lines=false
+import { Mesub } from '@mesub/node';
+
+const mesub = new Mesub(); // reads MESUB_API_KEY
+
+const { url } = await mesub.offers.checkout(offerId, {
+    external_id: user.id,
+    email: user.email,
+    success_url: 'https://example.com/thanks',
+    cancel_url: 'https://example.com/pricing',
+});
+// Send the customer to `url`.
+```
+```js title="fetch" lines=false
+const response = await fetch('https://api.mesub.io/v1/offers/cmiq7x2k40001s6v3h8d2a9fz/checkouts', {
+    method: 'POST',
+    headers: {
+        Authorization: `Bearer ${process.env.MESUB_API_KEY}`,
+        'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+        external_id: "user_42",
+        email: "ada@example.com",
+        success_url: "https://example.com/thanks",
+        cancel_url: "https://example.com/pricing"
+    }),
+});
+
+if (!response.ok) {
+    const { code, retryable } = await response.json();
+    // branch on `code`
+}
+const data = await response.json();
+```
+
+</RequestExample>
+
+<ResponseExample>
+
+```json title="201" lines=false
+{
+    "url": "https://mesub.io/pay/0D3yq9VbX4kz1mTq7wLc2HfN8sRj5pEa6uGiYoKt3Zc",
+    "purchase": {
+        "id": "cmiq8a1b20002s6v3k4f7c1qx",
+        "status": "open",
+        "offer_id": "cmiq7x2k40001s6v3h8d2a9fz",
+        "slug": "pro",
+        "external_id": "user_42",
+        "email": "ada@example.com",
+        "wallet": null,
+        "chain": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+        "asset": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp/token:EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+        "decimals": 6,
+        "amount": "200000000",
+        "amount_to_merchant": null,
+        "tx_id": null,
+        "access_kind": "lifetime",
+        "access_until": null,
+        "paid_at": null,
+        "created_at": "2026-12-06T10:00:00.000Z"
+    }
+}
+```
+```json title="400" lines=false
+{
+    "statusCode": 400,
+    "message": "external_id must be between 1 and 255 characters",
+    "error": "Bad Request",
+    "code": "invalid_request",
+    "retryable": false,
+    "request_id": "req_7Hq2LxVb9TzK4mWc1RpN6sYd"
+}
+```
+```json title="401" lines=false
+{
+    "statusCode": 401,
+    "message": "Send your API key as a bearer token.",
+    "error": "Unauthorized",
+    "code": "missing_api_key",
+    "retryable": false,
+    "request_id": "req_7Hq2LxVb9TzK4mWc1RpN6sYd"
+}
+```
+```json title="404" lines=false
+{
+    "statusCode": 404,
+    "message": "No offer of yours under that id.",
+    "error": "Not Found",
+    "code": "offer_not_found",
+    "retryable": false,
+    "request_id": "req_7Hq2LxVb9TzK4mWc1RpN6sYd"
+}
+```
+```json title="409" lines=false
+{
+    "statusCode": 409,
+    "message": "This customer already paid for this offer.",
+    "error": "Conflict",
+    "code": "offer_already_paid",
+    "retryable": false,
+    "request_id": "req_7Hq2LxVb9TzK4mWc1RpN6sYd"
+}
+```
+```json title="429" lines=false
+{
+    "statusCode": 429,
+    "message": "ThrottlerException: Too Many Requests",
+    "error": "Too Many Requests",
+    "code": "rate_limited",
+    "retryable": true,
+    "request_id": "req_7Hq2LxVb9TzK4mWc1RpN6sYd"
+}
+```
+
+</ResponseExample>
+
+</Aside>
+
+<Endpoint id="createCheckout">
+
+A link for one customer to pay one offer, on Mesub's checkout page: they connect a wallet and pay, with no Mesub account. You get back the customer's open purchase of the offer (the one they already have for the same email and URLs, or a new one) and a new link to it.
+
+The link never expires: a purchase left unpaid for a day is closed, and opening its link opens a fresh one. It shows neither `external_id` nor `email`.
+
+A customer pays a lifetime offer once: once paid, a new link is refused with `offer_already_paid`. A pass may be bought again.
+
+</Endpoint>

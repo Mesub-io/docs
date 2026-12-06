@@ -89,8 +89,13 @@
                   "reference/offers/update",
                   "reference/offers/archive",
                   "reference/plans/offer-variants",
-                  "reference/plans/create-offers"
+                  "reference/plans/create-offers",
+                  "reference/offers/checkout"
                 ]
+              },
+              {
+                "group": "Purchases",
+                "pages": ["reference/purchases/list", "reference/purchases/retrieve"]
               },
               {
                 "group": "Accesses",
@@ -153,6 +158,8 @@
                   "reference/webhooks/subscription-unpaused",
                   "reference/webhooks/subscription-access-granted",
                   "reference/webhooks/subscription-access-revoked",
+                  "reference/webhooks/purchase-paid",
+                  "reference/webhooks/purchase-canceled",
                   "reference/webhooks/test"
                 ]
               }

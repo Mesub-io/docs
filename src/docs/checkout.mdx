@@ -2,7 +2,7 @@
 $schema: https://holocron.so/frontmatter.json
 title: "Send a buyer to a checkout link"
 sidebarTitle: Checkout links
-description: "Make a checkout link for each customer, what the buyer sees and pays, the network fee, what happens once it is paid, and how to read or cancel a purchase."
+description: "Make a checkout link for each customer, where the buyer goes back, what they pay with the network fee, what happens once it is paid, and how to read purchases."
 icon: "lucide:shopping-cart"
 ---
 
@@ -117,6 +117,20 @@ the email.
 Asked again for the same customer, offer, email and addresses, Mesub hands
 back the purchase still open rather than a new one.
 
+## Where the buyer goes back
+
+Two optional fields say where the page sends the buyer:
+
+- `success_url`: where they land once paid, such as your welcome page.
+- `cancel_url`: where they go back without paying, such as your pricing page.
+
+Each must be an `https` address, or `http` on `localhost`, `127.0.0.1` or
+`[::1]` while you work on your own machine, 2,048 characters at most, with no
+user name or password in it. Anything else is refused with
+`400 invalid_request`. Do not rely on the landing alone to grant anything:
+`hasAccess` and [`purchase.paid`](./webhooks.mdx#purchases) say a purchase is
+paid, a visit to `success_url` does not.
+
 ## The link never expires
 
 A checkout link always opens and always lets the buyer pay. A purchase left
@@ -137,10 +151,19 @@ without sending it: Mesub checks it, then sends it.
 | You       | Exactly the price, in your wallet |
 | Mesub     | Nothing: no cut on sales          |
 
-The network fee is **0.01 of the token** on a purchase in USDC, USDT or
-PYUSD, paid in that token: the buyer needs no SOL. On a purchase in SOL it is
-the network's own fee, paid in SOL. The page shows it before the buyer
-approves.
+Mesub pays the Solana network fee of the transaction, and the buyer pays it
+back in the same transaction, in the token of the purchase:
+
+| Paid in               | The buyer pays back                      |
+| --------------------- | ---------------------------------------- |
+| USDC, USDT or PYUSD   | **0.01 of the token**                    |
+| SOL                   | The network's own fee, in SOL            |
+| Another token         | About a cent's worth of it, at its price |
+| A token with no price | The network's own fee, in SOL            |
+
+So on a purchase in a token the buyer needs **no SOL**, except in a token Mesub
+knows no price for. The page shows the fee before the buyer approves, and
+Mesub keeps none of it.
 
 Before building anything, Mesub checks that the wallet holds the price and the
 fee. If not, the page says so.
@@ -154,14 +177,14 @@ after the current pass ends.
 Mesub waits until the transaction is final on Solana, checks the amount, the
 token and your wallet, and marks the purchase `paid`. Then:
 
-- the buyer is sent to your `success_url`;
+- the buyer is sent to your `success_url`, if you gave one;
 - [`hasAccess`](./access.mdx#access-from-a-purchase) answers yes for the
   access the offer grants;
 - [`purchase.paid`](./webhooks.mdx#purchases) is sent to your endpoints;
 - the buyer gets a receipt by email, if you gave one.
 
-A buyer who leaves the page is sent to your `cancel_url`. Nothing is paid, and
-the link still works.
+A buyer who leaves the page is sent to your `cancel_url`, if you gave one.
+Nothing is paid, and the link still works.
 
 ## A purchase
 
@@ -169,7 +192,7 @@ the link still works.
 | ---------- | --------------------------------------------------- |
 | `open`     | Made, not paid yet                                  |
 | `paid`     | Its transaction is final, with the exact amount     |
-| `canceled` | You canceled it before it was paid                  |
+| `canceled` | Canceled before it was paid                         |
 | `expired`  | Left unpaid for a day and closed by Mesub; no event |
 
 Keep a default branch: Mesub may add a status.
@@ -209,16 +232,39 @@ Keep a default branch: Mesub may add a status.
 | `tx_id`              | The transaction that paid it. Null until paid                          |
 | `access_until`       | When a pass bought by it ends. Null on lifetime access, and until paid |
 
-Read them back with `GET /v1/purchases` and `GET /v1/purchases/:id`.
+## Read purchases
 
-## Cancel a purchase
+`GET /v1/purchases` lists your project's purchases, newest first, 20 to a
+page and up to 100 with `limit`. It answers the paid ones unless `status` says
+otherwise: `open`, `expired`, `canceled` or `all`. Narrow it with `offer` (an
+offer's id), `access` (an access's slug, or an alias of one), `external_id`,
+and `from` and `to`, which read `paid_at` on paid purchases and `created_at`
+on the others. Page with `starting_after`, the id of the last purchase you got,
+while `has_more` is true.
 
-`POST /v1/purchases/:id/cancel` cancels an open purchase, and sends
-`purchase.canceled`. Canceled already, it answers the same. A payment that
-lands after it is held for review, never counted.
+```bash
+curl "https://api.mesub.io/v1/purchases?access=pro&from=2026-12-01T00:00:00Z" \
+  -H "Authorization: Bearer $MESUB_API_KEY"
+```
 
-| Status | `code`               | When                                           |
-| ------ | -------------------- | ---------------------------------------------- |
-| 409    | `purchase_paid`      | It is paid: a paid purchase is never canceled  |
-| 409    | `purchase_in_flight` | A payment is on its way. Try again in a minute |
-| 409    | `purchase_held`      | A payment landed and is held for review        |
+`GET /v1/purchases/:id` answers one purchase, whatever its status, or
+`404 purchase_not_found`. `@mesub/node` has no method for these two routes
+yet: call them over HTTP, as above.
+
+A purchase read here carries, beside the fields above:
+
+| Field        | What it says                                                               |
+| ------------ | -------------------------------------------------------------------------- |
+| `offer_name` | The offer's name, as it is now                                             |
+| `token`      | `SOL`, `USDC`, `USDT` or `PYUSD`. Null for a token off that list           |
+| `mint`       | The token's mint. Null for SOL, and for a token off the list               |
+| `amount_usd` | What the sale was worth in dollars, at the price of the moment it was paid |
+| `price_usd`  | The price of one token that `amount_usd` was reckoned at                   |
+| `priced_at`  | When that price was taken                                                  |
+| `expires_at` | When an open purchase stops taking a payment and turns `expired`           |
+
+The dollar value of a sale is fixed when it is paid, and never changes after,
+whatever the token does. It is null on a purchase not paid, and on one paid
+in a token Mesub knew no price for at the time.
+
+The [reference](../reference/purchases/list.mdx) has every parameter and code.

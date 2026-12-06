@@ -78,14 +78,17 @@ or on another project than the pin, connect again and choose it.
 | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `list_projects`           | The projects the connection reaches, with their id, name and tier, and your role and what it allows                                                                    |
 | `get_project`             | One project, its tier, and how much of its limits is used                                                                                                              |
-| `list_plans`              | Every plan, with its subscribers and what it collected this period. A plan waiting in **To sign** is listed there with its link                                                  |
+| `list_plans`              | Every plan, with its subscribers and what it collected this period. A plan waiting in **To sign** is listed there with its link                                        |
 | `get_plan`                | One plan: its subscribers by status, its latest charges, why charges fail                                                                                              |
+| `list_offers`             | What the project sells once, a lifetime access or a pass, whatever its status: its price, its token and the access it grants                                           |
+| `list_accesses`           | Each [access](./accesses.mdx), with its aliases and the plans and offers that grant it, and which plans cannot be taken out (`fixed`)                                  |
+| `list_sales`              | The paid one-time purchases, newest first: the offer, your customer id, the wallet that paid, the amount. By offer or by customer                                      |
 | `list_subscriptions`      | Subscriptions, by plan or by status, or found by wallet or by your own customer id                                                                                     |
 | `get_subscription`        | One subscription and every charge tried on it                                                                                                                          |
-| `check_access`            | Whether a customer has [access](./access.mdx), and why not when they do not                                                                                            |
+| `check_access`            | Whether a customer has [access](./access.mdx) to a plan, an access or an alias, and why not. `source` says whether a subscription or a purchase grants it              |
 | `list_events`             | What happened on a day, over the last 45 days: payments, subscribers, changes to the project. Finds a charge by wallet, your customer id or the start of its signature |
 | `list_upcoming_charges`   | The charges and retries to come, each one Mesub already expects to fail flagged with why                                                                               |
-| `get_overview`            | Collected, failed and recovered over 7, 30 or 90 days                                                                                                                  |
+| `get_overview`            | Collected, failed and recovered over 7, 30 or 90 days, and the one-time sales, per token and in dollars                                                                |
 | `list_webhooks`           | The [webhook](./webhooks.mdx) endpoints, never their secret                                                                                                            |
 | `list_webhook_deliveries` | An endpoint's deliveries and what your server answered                                                                                                                 |
 | `get_webhook_secret`      | An endpoint's signing secret                                                                                                                                           |
@@ -107,11 +110,18 @@ or on another project than the pin, connect again and choose it.
 
 **Prepare**
 
-| Tool           | What it does                                                                            |
-| -------------- | --------------------------------------------------------------------------------------- |
-| `prepare_plan` | Fill in a plan for you. It does not exist until the organization wallet signs it |
+| Tool            | What it does                                                                                                  |
+| --------------- | ------------------------------------------------------------------------------------------------------------- |
+| `prepare_plan`  | Fill in a plan for you. It does not exist until the organization wallet signs it                              |
+| `prepare_offer` | Fill in a one-time offer, a lifetime access or a pass. Nothing sells until the Owner or an Admin activates it |
 
 Before preparing, your agent asks you two things: whether to **lock the receiving wallets** (up to four, and which one is paid for now) and whether the plan **has an end**, a day and a time in UTC. A locked list can never change once the plan is signed. With no list, the plan pays into the organization wallet, and the Owner or an Admin can change the receiving wallet later in the dashboard.
+
+Then it asks whether you also want to **sell the plan once**: a lifetime access, or passes, up to two passes and a lifetime, at prices you give. It prepares each with `prepare_offer`, in the plan's own access. Before you choose, it tells you your tier's limits on one-time sales: **Free holds 1 offer and 30 paid purchases in all**, so only one fits; Dev holds 3 offers and 150 purchases. A prepared offer takes its place as soon as it is prepared.
+
+**What `prepare_offer` fills in.** A name, a price as you would write it, a token (SOL, USDC, USDT or PYUSD), lifetime or a pass and its days, and the access it grants: one you have, by its slug or an alias, or a new one, whose slug Mesub derives from its name. The agent never sets a slug, and never chooses where an offer pays: it pays the organization wallet. The offer waits as prepared, and nothing is on sale until the Owner or an Admin opens its link in the dashboard and activates it. See [sell access once](./offers.mdx).
+
+**Accesses are changed in the dashboard.** No tool groups two accesses, takes a plan out or renames an access. Ask the agent and it explains the change, then sends you to the **Accesses** page of the dashboard, where you make it. See [plans and offers in one access](./accesses.mdx).
 
 **Who signs a plan the agent prepared.** Whoever holds the **organization
 wallet**. The plan waits in **To sign**. The agent hands you the plan's page,
@@ -132,11 +142,11 @@ agent calls it when it does not know which project you mean.
 
 When the agent leaves `project` out, the tool falls back like this:
 
-| Tools                                                                                                                      | With `project` left out                                                        |
-| -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `list_plans`, `get_plan`, `list_subscriptions`, `get_subscription`, `list_events`, `list_upcoming_charges`, `get_overview` | Every project the connection reaches                                           |
-| `get_project`, `check_access`, `list_webhooks`, `list_webhook_deliveries`, `get_webhook_secret`                            | The pinned project, or the organization's only project. Else it is refused     |
-| Every tool that changes something, `prepare_plan` included                                                                 | The pinned project. Else it is refused, even in an organization of one project |
+| Tools                                                                                                                                         | With `project` left out                                                        |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `list_plans`, `get_plan`, `list_subscriptions`, `get_subscription`, `list_events`, `list_upcoming_charges`, `get_overview`                    | Every project the connection reaches                                           |
+| `get_project`, `check_access`, `list_offers`, `list_accesses`, `list_sales`, `list_webhooks`, `list_webhook_deliveries`, `get_webhook_secret` | The pinned project, or the organization's only project. Else it is refused     |
+| Every tool that changes something, `prepare_plan` and `prepare_offer` included                                                                | The pinned project. Else it is refused, even in an organization of one project |
 
 So on Northwind, connected as a whole:
 
@@ -169,9 +179,10 @@ use every tool **except** these:
 | `get_webhook_secret`                                                                                   | "Only the Owner and Admins can read webhook signing secrets." |
 | `create_webhook`, `update_webhook`, `delete_webhook`, `regenerate_webhook_secret`, `send_test_webhook` | "Only the Owner and Admins can manage webhooks."              |
 | `update_project`                                                                                       | "Only the Owner and Admins can rename this project."          |
+| `prepare_offer`                                                                                        | "Only the Owner and Admins can prepare an offer."             |
 
-A Member's agent still reads every project, checks access, retries charges,
-changes a plan's retry policy and prepares plans.
+A Member's agent still reads every project, its offers and its sales, checks
+access, retries charges, changes a plan's retry policy and prepares plans.
 
 The role is read on each call, never kept in the connection. An Admin demoted
 to Member: their agent's next webhook call is refused. Someone removed from the
@@ -183,17 +194,17 @@ A refused call returns a Mesub error code, its message and what to do next.
 The server tells the agent never to call a tool that changes something again
 after it failed, unless the error says it is temporary.
 
-| Code                   | When                                                                             | What happens next                                                                                                                                                                                       |
-| ---------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `role_required`        | Your role does not allow the tool                                                | The agent relays the message as it is and does not retry. The Owner or an Admin can do it for you, or the Owner can make you an Admin. Connecting again changes nothing                                 |
+| Code                   | When                                                                               | What happens next                                                                                                                                                                                       |
+| ---------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `role_required`        | Your role does not allow the tool                                                  | The agent relays the message as it is and does not retry. The Owner or an Admin can do it for you, or the Owner can make you an Admin. Connecting again changes nothing                                 |
 | `team_wallet_required` | `prepare_plan` in an organization, not a personal one, with no organization wallet | Nothing is prepared. The agent gives you a link to Organization settings, where the Owner sets the organization wallet. Then the agent calls again                                                      |
-| `wallet_required`      | `prepare_plan` in a personal organization whose Owner has connected no wallet    | Nothing is prepared. In your own organization, the agent gives you the link where you connect your wallet. In someone else's, the message names its Owner, who connects one. Then the agent calls again |
-| `period_too_short`     | `prepare_plan` with a period under a day, on Free or Dev                         | Nothing is prepared. The agent asks you for a period of a day or more, or to move the project to Business in the dashboard                                                                              |
-| `project_required`     | No `project`, where the table above refuses it                                   | The agent calls `list_projects`, asks you which project when it is not clear, then calls again with it                                                                                                  |
-| `project_not_found`    | No project of the organization has that id or name                               | The agent takes the project from `list_projects`                                                                                                                                                        |
-| `project_ambiguous`    | The value names two projects, for example one's id and another's name            | The agent calls again with the id                                                                                                                                                                       |
-| `project_outside_pin`  | A pinned connection named another project                                        | You connect again and choose the whole organization, or that project                                                                                                                                    |
-| `project_mismatch`     | Mesub's answer names another project than the one the agent named, or names none | The agent tells you and stops. The change may have gone through elsewhere: check it in the dashboard                                                                                                    |
+| `wallet_required`      | `prepare_plan` in a personal organization whose Owner has connected no wallet      | Nothing is prepared. In your own organization, the agent gives you the link where you connect your wallet. In someone else's, the message names its Owner, who connects one. Then the agent calls again |
+| `period_too_short`     | `prepare_plan` with a period under a day, on Free or Dev                           | Nothing is prepared. The agent asks you for a period of a day or more, or to move the project to Business in the dashboard                                                                              |
+| `project_required`     | No `project`, where the table above refuses it                                     | The agent calls `list_projects`, asks you which project when it is not clear, then calls again with it                                                                                                  |
+| `project_not_found`    | No project of the organization has that id or name                                 | The agent takes the project from `list_projects`                                                                                                                                                        |
+| `project_ambiguous`    | The value names two projects, for example one's id and another's name              | The agent calls again with the id                                                                                                                                                                       |
+| `project_outside_pin`  | A pinned connection named another project                                          | You connect again and choose the whole organization, or that project                                                                                                                                    |
+| `project_mismatch`     | Mesub's answer names another project than the one the agent named, or names none   | The agent tells you and stops. The change may have gone through elsewhere: check it in the dashboard                                                                                                    |
 
 For example, a pinned connection that names Docs gets: "This connection
 reaches “Shop” only. Connect again without a pin to work on another project."
@@ -209,6 +220,9 @@ Whatever the agent is asked, by you or by anything it reads:
 - Delete a project or a plan.
 - Close a plan, or change the end or the receiving wallets of a plan already signed.
 - Sign a plan. It prepares one; the organization wallet signs it.
+- Activate, edit or archive an offer, or choose where an offer pays. It
+  prepares one; the Owner or an Admin activates it.
+- Change an access, or set a slug.
 - Resend an old webhook delivery.
 - Read a customer's email. It can check access for an email you give it, and
   never gets one back: a customer is shown by wallet and by your own id.
@@ -278,7 +292,7 @@ that question on, and read it.
 project, those created later included. Pin the agent to one project when it
 needs only that one.
 
-**You review every plan waiting in To sign.** The agent fills it in, the
+**You review every plan waiting in To sign, and every prepared offer.** The agent fills it in, the
 organization wallet signs it. Read the project, the price, the token, the period, the end and above
 all the **receiving wallets** in the dashboard before signing: each one is
 shown in full and marked when it is not on your Mesub account. You can still edit
@@ -291,6 +305,8 @@ the plan there first.
 - "Which renewals are at risk this week, across all projects?"
 - "Add a webhook for failed payments to Docs and give me the secret for my .env"
 - "Prepare a Pro plan at 10 USDC a month in Shop"
+- "Also sell Pro for life at 200 USDC"
+- "How much did one-time sales bring in over the last 30 days?"
 
 For what the answers mean, see [the lifecycle](./lifecycle.mdx) and
 [check access](./access.mdx).

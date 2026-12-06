@@ -2,7 +2,7 @@
 $schema: https://holocron.so/frontmatter.json
 title: "Retrieve an access"
 sidebarTitle: "Retrieve an access"
-description: "One access of the project, by its slug."
+description: "One access of the project, by its slug, or by the slug of an access merged into it: the access it was merged into is served, under its own slug."
 api: "GET /v1/accesses/{slug}"
 hideTitle: true
 gridGap: 36
@@ -120,6 +120,6 @@ const data = await response.json();
 
 <Endpoint id="retrieveAccess">
 
-One access of the project, by its slug.
+One access of the project, by its slug, or by the slug of an access merged into it: the access it was merged into is served, under its own slug.
 
 </Endpoint>
