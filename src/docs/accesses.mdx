@@ -18,6 +18,9 @@ and for a buyer alike.
 - A plan belongs to one access at most. An offer always belongs to one.
 - Slugs of plans and accesses share one namespace in a project: an access may
   wear the slug of a plan it holds, never another plan's.
+- Nobody chooses a slug, you included: Mesub derives it from a name.
+- Group two accesses, or take a plan out, on the **Accesses** page of the
+  dashboard.
 - Read them with [`GET /v1/accesses`](../reference/accesses/list.mdx) and
   [`GET /v1/accesses/:slug`](../reference/accesses/retrieve.mdx).
 
@@ -87,9 +90,51 @@ one that is not on the ladder with `variant_not_on_ladder`.
 
 Variants live only in Mesub: the plan on chain does not change.
 
-To add a plan to an access you made for an offer, or take one out, use the
-dashboard. A plan leaves an access only while no subscription to it may still
-hold that access.
+To add a plan to an access you made for an offer, or take one out, see
+[group accesses](#group-accesses) below.
+
+## Slugs nobody chooses
+
+A plan's own access wears the plan's slug. Any other access gets a slug Mesub
+derives from its name: `premium` for an access named "Premium", or
+`premium-2` when the project already uses `premium` for a plan or an access.
+Neither you nor Mesub's agents can set one. Renaming an access changes its
+name, never its slug, so the slug your code checks never moves under it.
+
+Read the slug an access got in the answer that made it, or with
+`GET /v1/accesses`.
+
+## Group accesses
+
+Grouping is done in the dashboard: open **Accesses** and merge one access into
+another. A merge has a direction:
+
+- The access you merge **into** is kept, with its slug and its name.
+- The other leaves the list. Its plans and offers move to the kept access, and
+  its slug becomes an **alias** of the kept one.
+- An alias still works everywhere a slug is read: `hasAccess(customer,
+  'old-slug')` answers for the kept access, and so do `GET /v1/accesses/:slug`
+  and the `access` filter of `GET /v1/purchases`. Code that checks the old
+  slug keeps working.
+- Whoever held either access holds both from then on: every subscriber of a
+  plan that moved in answers to the kept slug at once, and so does every
+  buyer.
+
+To keep a plan's slug, keep the plan's access and merge the other into it. For
+a `pro` plan and a lifetime sold under an access of its own, merge the
+lifetime's access into `pro`.
+
+## Take a plan out
+
+A plan can be taken out of an access again, in the dashboard, with two
+exceptions:
+
+- the plan whose slug the access wears;
+- a plan whose slug is an alias in that access, while buyers hold the access.
+
+Taken out, the plan gets its own access back, under its own slug. Its
+subscribers keep that slug and lose only what the grouping gave them. Buyers
+keep the access they bought.
 
 ## When the plans stop
 
@@ -97,6 +142,9 @@ Each offer has `stops_with_plans`, true by default: when the last live plan of
 its access stops, the offer stops selling too and turns `stopped`. Paid
 purchases keep their access. Set it to false, at creation or with
 `PATCH /v1/offers/:id`, to keep selling after the plans end.
+
+A plan's end date ends its subscriptions, never what was bought: a lifetime
+buyer keeps access after the plan's end, and a pass runs all its days.
 
 ## A subscriber and a buyer
 
@@ -109,7 +157,7 @@ Mesub never charges twice for the same thing:
 - A customer who bought lifetime access cannot subscribe to a plan of that
   access: the subscription is refused.
 - A subscriber who buys lifetime access keeps their subscription. Mesub never
-  cancels it alone: the checkout's success page offers the customer to cancel
-  it, and you decide too.
+  cancels it for them: the customer cancels it from their wallet, as any
+  subscription.
 - A customer who already paid an offer cannot pay it again, except a pass,
   which extends.

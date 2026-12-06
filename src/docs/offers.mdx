@@ -42,7 +42,7 @@ curl -X POST "https://api.mesub.io/v1/offers" \
   -H "Content-Type: application/json" \
   -d '{
     "name": "Pro lifetime",
-    "new_access": { "name": "Pro", "slug": "pro" },
+    "new_access": { "name": "Pro" },
     "token": "USDC",
     "amount": "200000000",
     "access_kind": "lifetime"
@@ -51,13 +51,18 @@ curl -X POST "https://api.mesub.io/v1/offers" \
 
 `amount` is in the token's smallest unit, as a string: USDC has 6 decimals, so
 `200000000` is 200 USDC. `token` is one of `SOL`, `USDC`, `USDT` and `PYUSD`.
+For any other Solana token, send its `mint` instead of `token`, never both:
+Mesub reads its decimals on chain and refuses a mint no payment could move.
+Wrapped SOL is refused: name `SOL`.
 
 Name the access it grants with one of two fields:
 
 - `access`: the slug of an access you already have, such as the one a plan
-  grants. See [plans and offers in one access](./accesses.mdx).
-- `new_access`: a new access made with the offer. Its `slug` is derived from
-  its name when you leave it out, and may not name one of your plans.
+  grants, or an alias of one. See
+  [plans and offers in one access](./accesses.mdx).
+- `new_access`: a new access made with the offer, by its `name`. Nobody
+  chooses its slug: Mesub derives it from the name, with a suffix when the
+  project already uses that slug. Read it in the answer, under `access.slug`.
 
 The answer is the offer, `active` at once. Keep its `id`: checkout links and
 edits take it.
@@ -155,18 +160,18 @@ The answer says where access comes from and until when: see
 
 ## Errors
 
-| Status | `code`                       | When                                                        |
-| ------ | ---------------------------- | ----------------------------------------------------------- |
-| 400    | `token_not_offered`          | A token an offer does not take                              |
-| 400    | `offer_amount_required`      | A new token without an amount                               |
-| 403    | `offer_cap_reached`          | The project holds all the active offers its tier allows     |
-| 404    | `access_not_found`           | No access of yours under that slug                          |
-| 404    | `offer_not_found`            | No offer of yours under that id                             |
-| 409    | `access_slug_taken`          | Another access wears that slug                              |
-| 409    | `slug_names_plan`            | The slug names one of your plans that is not in this access |
-| 409    | `receiver_approval_required` | A payout address the team wallet never approved             |
-| 409    | `offer_archived`             | An archived offer changes no more                           |
-| 409    | `offer_terms_fixed`          | The access kind or days, once a purchase exists             |
+| Status | `code`                       | When                                                    |
+| ------ | ---------------------------- | ------------------------------------------------------- |
+| 400    | `token_not_offered`          | A token an offer does not take                          |
+| 400    | `offer_amount_required`      | A new token without an amount                           |
+| 400    | `mint_not_on_chain`          | A `mint` that names no token on chain                   |
+| 403    | `offer_cap_reached`          | The project holds all the active offers its tier allows |
+| 404    | `access_not_found`           | No access of yours under that slug                      |
+| 404    | `offer_not_found`            | No offer of yours under that id                         |
+| 409    | `receiver_approval_required` | A payout address the team wallet never approved         |
+| 409    | `team_wallet_required`       | The organization has no team wallet yet                 |
+| 409    | `offer_archived`             | An archived offer changes no more                       |
+| 409    | `offer_terms_fixed`          | The access kind or days, once a purchase exists         |
 
 The [reference](../reference/offers/create.mdx) has every field and every
 code.

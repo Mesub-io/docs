@@ -21,7 +21,8 @@ itself calls no server, and records nothing when a payment fails.
 - Apply a subscription's events in `sequence` order: they can arrive out of
   order.
 - Drive access from `subscription.access_granted` and
-  `subscription.access_revoked`.
+  `subscription.access_revoked`. If you sell once too, ask `hasAccess` again
+  before cutting access: a buyer keeps it.
 - Answer 2xx. Otherwise Mesub retries for about three days, then
   disables the endpoint.
 
@@ -233,7 +234,7 @@ A handler running on your machine needs a public URL. A tunnel such as
 | `subscription.access_granted`   | Access started, and was off just before                 |
 | `subscription.access_revoked`   | Access ended, and was on just before                    |
 | `purchase.paid`                 | A one-time purchase was paid                            |
-| `purchase.canceled`             | You canceled a purchase before it was paid              |
+| `purchase.canceled`             | A purchase was canceled before it was paid              |
 | `test`                          | Sent by hand, from the dashboard or a connected agent   |
 
 Mesub may add a type later: keep a default branch. The reference has
@@ -401,6 +402,30 @@ Mesub's when access changed, rather than missed by the customer: see
 `detail.access_until` is the date access ended, null when it ended with no date
 of its own, such as a stop. Both may be absent on older events.
 
+### When you also sell once
+
+The access events speak for one subscription, never for a purchase. A
+customer who also bought a lifetime access or a pass of the same access keeps
+that access when their subscription ends: `subscription.access_revoked` still
+comes, with `data.access` false.
+
+So if you sell [offers](./offers.mdx) too, ask again before cutting anyone
+off. `hasAccess` counts purchases, by the customer's `external_id` or email,
+never by wallet:
+
+```ts
+case 'subscription.access_revoked': {
+    const { external_id } = event.data;
+    const stillHasAccess =
+        external_id !== null && (await mesub.hasAccess({ external_id }, 'pro'));
+    if (!stillHasAccess) await revokeAccess(event.data.id);
+    break;
+}
+```
+
+Ask for the slug your code gates on, the access's, so that every plan and
+offer of it counts.
+
 ## The first payment
 
 `subscription.created` carries `detail.first_payment`, what the subscriber's
@@ -513,7 +538,7 @@ A one-time [offer](./offers.mdx) sends two events:
 
 - `purchase.paid`, once per purchase, when its transaction is final with the
   exact amount and your wallet has received `data.amount_to_merchant`.
-- `purchase.canceled`, when you canceled a purchase before it was paid.
+- `purchase.canceled`, when a purchase was canceled before it was paid.
   Nothing was paid, and no access was given.
 
 A purchase left unpaid and closed by Mesub sends nothing. Their `data` is the

@@ -253,7 +253,13 @@ The slug you check names an access, which plans and one-time
 [offers](./offers.mdx) can both grant: see
 [plans and offers in one access](./accesses.mdx). `hasAccess` answers yes for
 an active subscription to a plan of that access and for a paid purchase of one
-of its offers, in one call. Nothing changes in your code.
+of its offers, in one call. Nothing changes in your code. The slug may also be an
+alias, the slug of an access merged into another: it answers for the access
+it was merged into.
+
+A purchase belongs to the customer it names, by `external_id` or email, never
+to the wallet that paid: asked by wallet, `hasAccess` finds no purchase. And a
+purchase outlives a plan's end date: a lifetime buyer keeps access after it.
 
 `access` says where it comes from, in `source`, and until when, in
 `access_until`:

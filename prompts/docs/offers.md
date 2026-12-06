@@ -8,3 +8,6 @@ Lifetime or a pass, create with access or new_access, amounts in base units,
 where the money goes, edit and archive, statuses, gate with hasAccess, the
 codes. A pass bought again extends from its end: from the spec, check it
 against the checkout code (#765, #766) once merged.
+
+Updated for docs #149: `mint` beside `token`, new_access by name only, and
+the error codes of POST /v1/offers as the spec lists them now.

@@ -19,3 +19,8 @@ organization. What each role's agent may do. The codes an agent meets and
 what it does next. What it can never do, the limits, cutting a connection,
 the risks, a few example requests. The server's address is written once, in
 @../components/mcp.tsx.
+
+Updated for docs #149: list_offers, list_accesses, list_sales,
+prepare_offer, check_access source and aliases, get_overview sales, and
+prepare_plan's selling-once question with the Free and Dev caps, from the mcp
+repo's README and src/tools at otp-v1. No tool changes an access.
