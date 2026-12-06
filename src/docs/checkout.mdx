@@ -273,14 +273,34 @@ and `from` and `to`, which read `paid_at` on paid purchases and `created_at`
 on the others. Page with `starting_after`, the id of the last purchase you got,
 while `has_more` is true.
 
-```bash
+<CodeGroup>
+
+```ts Node
+import { Mesub } from '@mesub/node';
+
+const mesub = new Mesub(); // reads MESUB_API_KEY
+
+const page = await mesub.purchases.list({
+    access: 'pro',
+    from: '2026-12-01T00:00:00Z',
+});
+// page.data, page.has_more
+```
+
+```bash cURL
 curl "https://api.mesub.io/v1/purchases?access=pro&from=2026-12-01T00:00:00Z" \
   -H "Authorization: Bearer $MESUB_API_KEY"
 ```
 
+</CodeGroup>
+
 `GET /v1/purchases/:id` answers one purchase, whatever its status, or
-`404 purchase_not_found`. `@mesub/node` has no method for these two routes
-yet: call them over HTTP, as above.
+`404 purchase_not_found`. In `@mesub/node`, `mesub.purchases.retrieve(id)`,
+from 0.1.8.
+
+```ts
+const purchase = await mesub.purchases.retrieve('cmg1x0pur0001');
+```
 
 A purchase read here carries, beside the fields above:
 
