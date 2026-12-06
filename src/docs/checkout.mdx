@@ -1,0 +1,224 @@
+---
+$schema: https://holocron.so/frontmatter.json
+title: "Send a buyer to a checkout link"
+sidebarTitle: Checkout links
+description: "Make a checkout link for each customer, what the buyer sees and pays, the network fee, what happens once it is paid, and how to read or cancel a purchase."
+icon: "lucide:shopping-cart"
+---
+
+A checkout link opens a page on mesub.io where the buyer pays an
+[offer](./offers.mdx) from their wallet. Your server makes one link per
+customer, so the purchase knows who to give access to. The API key never
+leaves your server.
+
+## In short
+
+1. Your server calls `POST /v1/offers/:id/checkouts` with the customer's
+   `external_id`, and gets a purchase and its `url`.
+2. Send the customer to `url`. They connect a wallet and approve one
+   transaction.
+3. Mesub sends it, waits until it is final, marks the purchase `paid` and
+   sends them back to your `success_url`.
+4. `hasAccess(customer, slug)` answers yes, and `purchase.paid` reaches your
+   webhooks.
+
+## Make a link
+
+<CodeGroup>
+
+```ts Express
+app.post('/buy/pro-lifetime', yourLogin, async (req, res) => {
+    const response = await fetch(
+        `https://api.mesub.io/v1/offers/${PRO_LIFETIME_OFFER_ID}/checkouts`,
+        {
+            method: 'POST',
+            headers: {
+                Authorization: `Bearer ${process.env.MESUB_API_KEY}`,
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                external_id: req.user.id,
+                email: req.user.email, // optional: where the receipt goes
+                success_url: 'https://example.com/welcome',
+                cancel_url: 'https://example.com/pricing',
+            }),
+        },
+    );
+    const checkout = await response.json();
+    res.redirect(303, checkout.url);
+});
+```
+
+```ts Next.js
+// app/buy/pro-lifetime/route.ts
+export async function POST(request: Request) {
+    const session = await yourSession(request);
+    if (!session) return new Response(null, { status: 401 });
+
+    const response = await fetch(
+        `https://api.mesub.io/v1/offers/${PRO_LIFETIME_OFFER_ID}/checkouts`,
+        {
+            method: 'POST',
+            headers: {
+                Authorization: `Bearer ${process.env.MESUB_API_KEY}`,
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                external_id: session.userId,
+                email: session.email, // optional: where the receipt goes
+                success_url: 'https://example.com/welcome',
+                cancel_url: 'https://example.com/pricing',
+            }),
+        },
+    );
+    const checkout = await response.json();
+    return Response.redirect(checkout.url, 303);
+}
+```
+
+```ts NestJS
+import { Controller, Post, Redirect, Req, UseGuards } from '@nestjs/common';
+
+@Controller('buy')
+@UseGuards(YourAuthGuard)
+export class BuyController {
+    @Post('pro-lifetime')
+    @Redirect()
+    async proLifetime(@Req() req: { user: { id: string; email: string } }) {
+        const response = await fetch(
+            `https://api.mesub.io/v1/offers/${PRO_LIFETIME_OFFER_ID}/checkouts`,
+            {
+                method: 'POST',
+                headers: {
+                    Authorization: `Bearer ${process.env.MESUB_API_KEY}`,
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    external_id: req.user.id,
+                    email: req.user.email, // optional: where the receipt goes
+                    success_url: 'https://example.com/welcome',
+                    cancel_url: 'https://example.com/pricing',
+                }),
+            },
+        );
+        const checkout = await response.json();
+        return { url: checkout.url, statusCode: 303 };
+    }
+}
+```
+
+</CodeGroup>
+
+`external_id` is your own id for the customer, from a session you verified.
+Access goes to the customer it names, never to the wallet that paid, and it is
+how [`hasAccess`](./access.mdx) finds them. The link shows neither the id nor
+the email.
+
+Asked again for the same customer, offer, email and addresses, Mesub hands
+back the purchase still open rather than a new one.
+
+## The link never expires
+
+A checkout link always opens and always lets the buyer pay. A purchase left
+unpaid for a day is closed by Mesub, with no event; if the buyer comes back
+to its link later, the page opens a fresh purchase of the same offer on its
+own.
+
+## What the buyer sees and pays
+
+The page shows the offer, its price and token, what the buyer gets, and that
+it is paid on Solana. The buyer connects a Solana wallet, such as Phantom,
+Solflare or Backpack, and approves one transaction. Their wallet signs it
+without sending it: Mesub checks it, then sends it.
+
+| Who       | Pays or gets                      |
+| --------- | --------------------------------- |
+| The buyer | The price, plus a network fee     |
+| You       | Exactly the price, in your wallet |
+| Mesub     | Nothing: no cut on sales          |
+
+The network fee is **0.01 of the token** on a purchase in USDC, USDT or
+PYUSD, paid in that token: the buyer needs no SOL. On a purchase in SOL it is
+the network's own fee, paid in SOL. The page shows it before the buyer
+approves.
+
+Before building anything, Mesub checks that the wallet holds the price and the
+fee. If not, the page says so.
+
+A customer who already paid this offer is told they have it, and cannot pay it
+twice. A pass is the exception: bought again while it runs, it adds its days
+after the current pass ends.
+
+## Once it is paid
+
+Mesub waits until the transaction is final on Solana, checks the amount, the
+token and your wallet, and marks the purchase `paid`. Then:
+
+- the buyer is sent to your `success_url`;
+- [`hasAccess`](./access.mdx#access-from-a-purchase) answers yes for the
+  access the offer grants;
+- [`purchase.paid`](./webhooks.mdx#purchases) is sent to your endpoints;
+- the buyer gets a receipt by email, if you gave one.
+
+A buyer who leaves the page is sent to your `cancel_url`. Nothing is paid, and
+the link still works.
+
+## A purchase
+
+| `status`   | When                                                |
+| ---------- | --------------------------------------------------- |
+| `open`     | Made, not paid yet                                  |
+| `paid`     | Its transaction is final, with the exact amount     |
+| `canceled` | You canceled it before it was paid                  |
+| `expired`  | Left unpaid for a day and closed by Mesub; no event |
+
+Keep a default branch: Mesub may add a status.
+
+<Expandable title="See a paid purchase">
+
+```json
+{
+    "id": "cmg1x0pur0001",
+    "status": "paid",
+    "offer_id": "cmg1x0off0001",
+    "slug": "pro",
+    "external_id": "user_42",
+    "email": "ada@example.com",
+    "wallet": "9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin",
+    "chain": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+    "asset": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp/token:EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+    "decimals": 6,
+    "amount": "200000000",
+    "amount_to_merchant": "200000000",
+    "tx_id": "5VERv8NMvzbJMEkV8xnrLkEaWRtSz9CosKDYjCJjBRnbJLgp8uirBgmQpjKhoR4tjF3ZpRzrFmBV6UjKdiSZkQUW",
+    "access_kind": "lifetime",
+    "access_until": null,
+    "paid_at": "2026-01-15T00:00:00.000Z",
+    "created_at": "2026-01-14T23:58:00.000Z"
+}
+```
+
+</Expandable>
+
+| Field                | What it says                                                           |
+| -------------------- | ---------------------------------------------------------------------- |
+| `slug`               | The access it grants: what `hasAccess` answers for                     |
+| `amount`             | The price, in the token's smallest unit                                |
+| `amount_to_merchant` | What your wallet received. Null until paid                             |
+| `wallet`             | The wallet that paid. Null until paid                                  |
+| `tx_id`              | The transaction that paid it. Null until paid                          |
+| `access_until`       | When a pass bought by it ends. Null on lifetime access, and until paid |
+
+Read them back with `GET /v1/purchases` and `GET /v1/purchases/:id`.
+
+## Cancel a purchase
+
+`POST /v1/purchases/:id/cancel` cancels an open purchase, and sends
+`purchase.canceled`. Canceled already, it answers the same. A payment that
+lands after it is held for review, never counted.
+
+| Status | `code`               | When                                           |
+| ------ | -------------------- | ---------------------------------------------- |
+| 409    | `purchase_paid`      | It is paid: a paid purchase is never canceled  |
+| 409    | `purchase_in_flight` | A payment is on its way. Try again in a minute |
+| 409    | `purchase_held`      | A payment landed and is held for review        |

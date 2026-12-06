@@ -1,0 +1,172 @@
+---
+$schema: https://holocron.so/frontmatter.json
+title: "Sell lifetime access or a pass, paid once"
+sidebarTitle: Sell access once
+description: "Create an offer: lifetime access or a pass of so many days, paid once in SOL, USDC, USDT or PYUSD, straight to your wallet. Then gate it with hasAccess."
+icon: "lucide:ticket"
+---
+
+A plan charges a customer every period. An **offer** is paid once: lifetime
+access, or a pass that lasts a number of days. The buyer pays from their
+wallet, on a checkout page Mesub hosts, and the money goes straight to your
+wallet. Mesub never holds it, and takes no cut.
+
+An offer grants an [access](./accesses.mdx): a slug, such as `pro`, that
+`hasAccess` answers for. The same slug can be granted by a plan and by
+offers, so one check covers subscribers and buyers.
+
+## In short
+
+1. Create the offer, in the dashboard under **Sales**, or with
+   `POST /v1/offers`.
+2. Send each customer to a [checkout link](./checkout.mdx) made for them.
+3. Gate with `hasAccess(customer, 'pro')`, as for a plan.
+4. Listen to [`purchase.paid`](./webhooks.mdx#purchases) if you want to react
+   to a sale.
+
+## Lifetime or a pass
+
+| `access_kind` | Access                         | Bought again                                   |
+| ------------- | ------------------------------ | ---------------------------------------------- |
+| `lifetime`    | From the payment, for good     | Never: the checkout says they already have it  |
+| `pass`        | `access_days` from the payment | Adds `access_days` after the current pass ends |
+
+A pass is 1 to 3,650 days. Access goes to the customer named in the
+purchase, by your `external_id`, never to the wallet that paid.
+
+## Sell lifetime access
+
+```bash
+curl -X POST "https://api.mesub.io/v1/offers" \
+  -H "Authorization: Bearer $MESUB_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Pro lifetime",
+    "new_access": { "name": "Pro", "slug": "pro" },
+    "token": "USDC",
+    "amount": "200000000",
+    "access_kind": "lifetime"
+  }'
+```
+
+`amount` is in the token's smallest unit, as a string: USDC has 6 decimals, so
+`200000000` is 200 USDC. `token` is one of `SOL`, `USDC`, `USDT` and `PYUSD`.
+
+Name the access it grants with one of two fields:
+
+- `access`: the slug of an access you already have, such as the one a plan
+  grants. See [plans and offers in one access](./accesses.mdx).
+- `new_access`: a new access made with the offer. Its `slug` is derived from
+  its name when you leave it out, and may not name one of your plans.
+
+The answer is the offer, `active` at once. Keep its `id`: checkout links and
+edits take it.
+
+<Expandable title="See what create answers">
+
+```json
+{
+    "id": "cmg1x0off0001",
+    "access": { "slug": "pro", "name": "Pro" },
+    "name": "Pro lifetime",
+    "description": null,
+    "status": "active",
+    "token": "USDC",
+    "chain": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+    "asset_id": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp/token:EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+    "decimals": 6,
+    "amount": "200000000",
+    "access_kind": "lifetime",
+    "access_days": null,
+    "payout_address": "9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin",
+    "stops_with_plans": true,
+    "created_at": "2026-01-01T00:00:00.000Z",
+    "updated_at": "2026-01-01T00:00:00.000Z"
+}
+```
+
+</Expandable>
+
+## Sell a pass
+
+The same call, with `pass` and its length:
+
+```json
+{
+    "name": "Pro 30 days",
+    "access": "pro",
+    "token": "USDC",
+    "amount": "15000000",
+    "access_kind": "pass",
+    "access_days": 30
+}
+```
+
+A pass runs from the payment for `access_days`. A customer who buys it again
+while it runs keeps the days left: the new pass starts where the current one
+ends. Two clicks on the same button still make one purchase.
+
+## Where the money goes
+
+The payments go to your organization's team wallet. To pay another address,
+name it in `payout_address`: it must be one the team wallet already approved
+as a payee of one of the project's live plans, or the offer is refused with
+`receiver_approval_required`. An organization with no team wallet is refused
+with `team_wallet_required`, or `wallet_required` for a personal one.
+
+The address is set at creation and never changes: an edit cannot move it.
+
+## Change or take down an offer
+
+`PATCH /v1/offers/:id` changes the name, the description, the price, the
+token (with an amount in the same call) and `stops_with_plans`. It never
+changes the access it grants or where it pays.
+
+The access kind and days can change until the first purchase. After that the
+edit is refused with `offer_terms_fixed`: archive the offer and create
+another. A buyer already on the checkout page pays the price their purchase
+was opened with.
+
+`POST /v1/offers/:id/archive` takes an offer down. It sells nothing more,
+paid purchases keep their access, and it frees its place under your
+[tier's limit](./pricing.mdx#offers-and-purchases). Nothing is deleted.
+
+An offer has one of three statuses:
+
+| `status`   | Sells | Why                                                     |
+| ---------- | ----- | ------------------------------------------------------- |
+| `active`   | Yes   |                                                         |
+| `stopped`  | No    | The plans of its access stopped, and it stops with them |
+| `archived` | No    | You took it down                                        |
+
+## Gate it
+
+A purchase grants access as soon as it is paid. Check it as you check a plan,
+by the access's slug:
+
+```ts
+if (await mesub.hasAccess({ external_id: user.id }, 'pro')) {
+    // a subscriber, or a buyer
+}
+```
+
+The answer says where access comes from and until when: see
+[access from a purchase](./access.mdx#access-from-a-purchase).
+
+## Errors
+
+| Status | `code`                       | When                                                        |
+| ------ | ---------------------------- | ----------------------------------------------------------- |
+| 400    | `token_not_offered`          | A token an offer does not take                              |
+| 400    | `offer_amount_required`      | A new token without an amount                               |
+| 403    | `offer_cap_reached`          | The project holds all the active offers its tier allows     |
+| 404    | `access_not_found`           | No access of yours under that slug                          |
+| 404    | `offer_not_found`            | No offer of yours under that id                             |
+| 409    | `access_slug_taken`          | Another access wears that slug                              |
+| 409    | `slug_names_plan`            | The slug names one of your plans that is not in this access |
+| 409    | `receiver_approval_required` | A payout address the team wallet never approved             |
+| 409    | `offer_archived`             | An archived offer changes no more                           |
+| 409    | `offer_terms_fixed`          | The access kind or days, once a purchase exists             |
+
+The [reference](../reference/offers/create.mdx) has every field and every
+code.
