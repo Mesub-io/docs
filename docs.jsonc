@@ -159,7 +159,6 @@
                   "reference/webhooks/subscription-access-granted",
                   "reference/webhooks/subscription-access-revoked",
                   "reference/webhooks/purchase-paid",
-                  "reference/webhooks/purchase-canceled",
                   "reference/webhooks/test"
                 ]
               }

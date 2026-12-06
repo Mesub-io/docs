@@ -147,7 +147,7 @@ const data = await response.json();
 
 A link for one customer to pay one offer, on Mesub's checkout page: they connect a wallet and pay, with no Mesub account. You get back the customer's open purchase of the offer (the one they already have for the same email and URLs, or a new one) and a new link to it.
 
-The link never expires: a purchase left unpaid for a day is closed, and opening its link opens a fresh one. It shows neither `external_id` nor `email`.
+The link never expires: a purchase left unpaid for 30 minutes is closed, and opening its link opens a fresh one. It shows neither `external_id` nor `email`.
 
 A customer pays a lifetime offer once: once paid, a new link is refused with `offer_already_paid`. A pass may be bought again.
 

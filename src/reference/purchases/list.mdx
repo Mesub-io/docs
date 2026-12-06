@@ -99,7 +99,7 @@ const data = await response.json();
 {
     "statusCode": 400,
     "message": [
-        "status is one of paid, open, expired, canceled, all"
+        "status is one of paid, open, expired, all"
     ],
     "error": "Bad Request",
     "code": "invalid_request",
@@ -136,6 +136,6 @@ const data = await response.json();
 
 Your project's purchases, newest first: paid ones by when they were paid, the others by when they were opened. Paid ones only unless `status` says otherwise. An offer or an access that names nothing of your project matches nothing: `data` is empty.
 
-`amount_usd` is what a sale was worth when it was paid, and never changes after. An open, expired or canceled purchase has none.
+`amount_usd` is what a sale was worth when it was paid, and never changes after. An open or expired purchase has none.
 
 </Endpoint>
