@@ -199,6 +199,7 @@ const answer = await mesub.access({ external_id: user.id }, 'pro');
 | Field              | What it says                                                                                                                                                                       |
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `access`           | The only field a guard needs. False from [the plan's end date](./lifecycle.mdx#when-the-plan-has-an-end-date) on                                                                   |
+| `source`           | What grants access: `subscription` or `purchase`. Null while `access` is false. See [access from a purchase](#access-from-a-purchase)                                              |
 | `status`           | Where the subscription stands: `none`, `pending`, `active`, `unpaid`, `cancelled`, `stopped`, `ended`, `failed`, `superseded`                                                      |
 | `payment_status`   | `paid`, `late` or `none`                                                                                                                                                           |
 | `subscription_id`  | The subscription the answer is about, to [cancel, resume, close](./manage.mdx) or [retry](./manage.mdx#pay-a-late-payment-now) it without listing first. Null with `status` `none` |
@@ -244,6 +245,37 @@ Without a plan, `accessList` answers every plan the customer has anything on:
 ```ts
 const { plans } = await mesub.accessList({ external_id: user.id });
 ```
+
+## Access from a purchase
+
+The slug you check names an access, which plans and one-time
+[offers](./offers.mdx) can both grant: see
+[plans and offers in one access](./accesses.mdx). `hasAccess` answers yes for
+an active subscription to a plan of that access and for a paid purchase of one
+of its offers, in one call. Nothing changes in your code.
+
+`access` says where it comes from, in `source`, and until when, in
+`access_until`:
+
+| `source`       | `access_until`                                       |
+| -------------- | ---------------------------------------------------- |
+| `subscription` | When the paid period ends, unless a charge renews it |
+| `purchase`     | When the pass ends. Null on lifetime access          |
+| `null`         | No access, and `access_until` is null too            |
+
+```json
+{
+    "access": true,
+    "source": "purchase",
+    "access_until": null
+}
+```
+
+A customer with both a subscription and a purchase keeps access to the later
+of the two dates, and lifetime access never ends. Show `access_until` to tell
+a customer how long they have, never to decide: gate on `access`.
+
+Mesub may add a `source` later, so keep a default branch.
 
 ## What a guard answers
 
