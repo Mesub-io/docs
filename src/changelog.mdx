@@ -20,11 +20,20 @@ for codes it does not know ([errors](./reference/errors.mdx)).
   change, stop or archive them with `PATCH /v1/offers/:id`. Free holds 1
   active offer, Dev 3: `offer_cap_reached` past that. See
   [sell access once](./docs/offers.mdx).
+- **Paid purchases per tier.** Free holds 30 paid purchases in all, Dev 150,
+  Business no limit, a payment on its way counted. Past that, a new link is
+  refused with `purchase_cap_reached` (409) and an open checkout page says
+  the offer cannot be bought now. See [limits and fees](./docs/pricing.mdx#offers-and-purchases).
 - **Checkout links.** `POST /v1/offers/:id/checkouts` makes a link for one
   customer, named by your `external_id`, or by `email` alone for a customer
   you know by email only; with neither, `customer_required`. The buyer pays
   on a page on mesub.io, with a wallet, and goes back to your `success_url`.
-  See [checkout links](./docs/checkout.mdx).
+  The network fee is paid back as 0.01 of the token in USDC, USDT or
+  PYUSD; in SOL and any other token it is the network's own fee, in SOL, so
+  the buyer needs a little SOL beside another token. An offer stopped or
+  archived while the page is open cannot be paid, and an open purchase follows
+  the offer's new price, token or payout address. See
+  [checkout links](./docs/checkout.mdx).
 - **Purchases.** `GET /v1/purchases` lists them, paid ones by default, by
   offer, access, customer, email, status and dates; `GET /v1/purchases/:id`
   reads one. Each carries its token and its worth in dollars at the moment it
@@ -42,8 +51,9 @@ for codes it does not know ([errors](./reference/errors.mdx)).
   lifetime access. Keep a default branch for a `source` your code does not
   know. See [access from a purchase](./docs/access.mdx#access-from-a-purchase).
 - **Stacked passes.** A pass bought while another runs starts where it ends:
-  `access_until` is the end of the last one. A customer holding lifetime access
-  cannot buy a pass of it: `lifetime_already_held`.
+  `access_until` is the end of the last one. A customer holding lifetime access,
+  through any offer of the access, cannot buy a pass or another lifetime of
+  it: `lifetime_already_held`.
 - **`still_has_access`.** `subscription.access_revoked` says in
   `detail.still_has_access` whether a purchase keeps the access after the
   subscription ends. See

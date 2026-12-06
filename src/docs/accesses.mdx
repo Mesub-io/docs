@@ -189,8 +189,9 @@ Mesub never charges twice for the same thing:
 - A customer who already paid a lifetime offer cannot pay it again. A pass
   can be bought again: it starts where the customer's running pass of the
   access ends.
-- A customer who holds lifetime access cannot buy a pass of it: the link is
-  refused with `lifetime_already_held`.
+- A customer who holds lifetime access, through any offer of the access,
+  cannot buy a pass or another lifetime of it: the link is refused with
+  `lifetime_already_held`.
 
 When a subscription ends while a purchase still grants the access,
 [`subscription.access_revoked`](./webhooks.mdx#when-you-also-sell-once) says

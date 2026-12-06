@@ -33,8 +33,8 @@ offers, so one check covers subscribers and buyers.
 
 A pass is 1 to 3,650 days. Access goes to the customer named in the
 purchase, by your `external_id`, else by email, never to the wallet that paid.
-A customer who holds lifetime access cannot buy a pass of it:
-`lifetime_already_held`.
+A customer who holds lifetime access, through any offer of the access, cannot
+buy a pass or another lifetime of it: `lifetime_already_held`.
 
 ## Sell lifetime access
 
@@ -150,8 +150,10 @@ way, its buyers hold its slug and the edit is refused with
 
 The access kind and days can change until the first purchase. After that the
 edit is refused with `offer_terms_fixed`: archive the offer and create
-another. A buyer already on the checkout page pays the price their purchase
-was opened with.
+another. A buyer already on the checkout page pays the offer as it is now: a
+purchase opened before a change of price, token or payout address is closed
+and opened again at the new terms, unless a payment of it is already on its
+way. An offer stopped or archived while a buyer is on the page cannot be paid.
 
 `POST /v1/offers/:id/archive` takes an offer down. It sells nothing more,
 paid purchases keep their access, and it frees its place under your
