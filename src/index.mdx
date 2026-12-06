@@ -1,21 +1,26 @@
 ---
 $schema: https://holocron.so/frontmatter.json
-title: "Solana subscription billing API and SDK"
+title: "Solana payments API and SDK: subscriptions and one-time sales"
 sidebarTitle: Introduction
-description: "Add recurring payments in any SPL token or Token-2022 mint, USDC and PYUSD included, to a Solana app: plans, charges, retries, webhooks and access checks."
+description: "Add subscriptions and one-time sales to a Solana app, paid wallet to wallet: plans, offers, checkout links, webhooks and one access check for both."
 hideTitle: true
 sidebarToc: false
 ---
 
-<h1 style={{ fontSize: '30px', lineHeight: 1.2, fontWeight: 600, letterSpacing: '-0.02em', textWrap: 'balance' }}>Recurring payments on Solana, billed from your server</h1>
+<h1 style={{ fontSize: '30px', lineHeight: 1.2, fontWeight: 600, letterSpacing: '-0.02em', textWrap: 'balance' }}>Subscriptions and one-time sales on Solana, from your server</h1>
 
-Mesub charges a customer's wallet on a schedule, without holding their funds.
-The customer approves a plan once, Mesub pulls the price to your wallet at
-every period, and your server asks Mesub who has access.
+Mesub sells access in a Solana app two ways: a subscription charged every
+period, or a one-time sale of lifetime access or a pass. The money goes from
+the customer's wallet straight to yours, Mesub never holds it, and your server
+asks Mesub one question for both: who has access.
 
-You publish a plan in the [dashboard](https://mesub.io/dashboard), add
-`@mesub/node` to your server, and gate what is paid. A React widget is there
-for the wallet part if you want it.
+For a subscription, the customer approves a plan once and Mesub pulls the
+price to your wallet at every period. For a sale, the buyer pays once on a
+checkout link, and Mesub takes no cut.
+
+You publish a plan or an offer in the [dashboard](https://mesub.io/dashboard),
+add `@mesub/node` to your server, and gate what is paid. A React widget is
+there for the subscription's wallet part if you want it.
 
 To compare with building it yourself on the
 [Solana Subscriptions program](https://mesub.io/guides/solana-subscriptions-program), read
@@ -40,6 +45,8 @@ To compare with building it yourself on the
 - **They cancel any time**, on your site or at
   [mesub.io/subscriptions](https://mesub.io/subscriptions) with their wallet.
   Access runs to the end of the period paid.
+- **A buyer pays once.** They open your checkout link, connect a wallet and
+  approve one transaction. A pass runs its days, lifetime access stays.
 
 ## Start here
 
@@ -53,7 +60,7 @@ To compare with building it yourself on the
   </Card>
 
   <Card title="Webhooks" icon="lucide:webhook" href="./docs/webhooks.mdx">
-    Hear when a subscription renews, misses a payment or ends.
+    Hear when a subscription renews, misses a payment or ends, and when a sale is paid.
   </Card>
 
   <Card title="API reference" icon="lucide:braces" href="./reference/introduction.mdx">
@@ -91,6 +98,11 @@ To compare with building it yourself on the
   widget.
 - [Manage from your server](./docs/manage.mdx): cancel, resume, close, and list
   a subscription's payments.
+- [Sell access once](./docs/offers.mdx): lifetime access or a pass, paid once.
+- [Plans and offers in one access](./docs/accesses.mdx): one slug, one
+  `hasAccess`, for subscribers and buyers.
+- [Checkout links](./docs/checkout.mdx): a link per customer, what the buyer
+  pays, a purchase.
 - [Test with the fake](./docs/testing.mdx): a fake Mesub for your own tests.
 
 ## Look up
