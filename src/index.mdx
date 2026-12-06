@@ -1,18 +1,19 @@
 ---
 $schema: https://holocron.so/frontmatter.json
-title: "Solana payments API and SDK: subscriptions and one-time sales"
+title: "Solana payment processor API and SDK: subscriptions and one-time sales"
 sidebarTitle: Introduction
-description: "Add subscriptions and one-time sales to a Solana app, paid wallet to wallet: plans, offers, checkout links, webhooks and one access check for both."
+description: "A non-custodial Solana payment processor: subscriptions and one-time sales paid straight to your wallet, with webhooks and one access check for both."
 hideTitle: true
 sidebarToc: false
 ---
 
 <h1 style={{ fontSize: '30px', lineHeight: 1.2, fontWeight: 600, letterSpacing: '-0.02em', textWrap: 'balance' }}>Subscriptions and one-time sales on Solana, from your server</h1>
 
-Mesub sells access in a Solana app two ways: a subscription charged every
-period, or a one-time sale of lifetime access or a pass. The money goes from
-the customer's wallet straight to yours, Mesub never holds it, and your server
-asks Mesub one question for both: who has access.
+Mesub is a non-custodial Solana payment processor: subscriptions and one-time
+sales, paid straight to your wallet. A subscription is charged every period; a
+sale is lifetime access or a pass, paid once. The money goes from the
+customer's wallet to yours, Mesub never holds it, and your server asks Mesub
+one question for both: who has access.
 
 For a subscription, the customer approves a plan once and Mesub pulls the
 price to your wallet at every period. For a sale, the buyer pays once on a
