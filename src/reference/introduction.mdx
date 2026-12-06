@@ -78,7 +78,7 @@ It was copied from <SpecSource />.
 
 | Route                                       | What it answers                                         | SDK                   |
 | ------------------------------------------- | ------------------------------------------------------- | --------------------- |
-| [`GET /v1/access`](./access/check.mdx)      | Whether a customer has access to a plan                 | `hasAccess`, `access` |
+| [`GET /v1/access`](./access/check.mdx)      | Whether a customer has access, from a plan or an offer  | `hasAccess`, `access` |
 | [`GET /v1/access`](./access/check.mdx)      | Without `plan`: every plan the customer has anything on | `accessList`          |
 | [`GET /v1/project`](./project/retrieve.mdx) | The id of the project the key belongs to                |                       |
 
@@ -102,13 +102,33 @@ It was copied from <SpecSource />.
 | [`POST /v1/subscriptions/:id/retry`](./subscriptions/retry.mdx)             | Charges a late payment now            | `retry`          |
 | [`POST /v1/subscriptions/:id/cancel`](./manage/cancel.mdx)                  | Builds the cancellation               | `cancel`         |
 | [`POST /v1/subscriptions/:id/cancel/confirm`](./manage/confirm-cancel.mdx)  | Confirms it                           | `confirmCancel`  |
+| [`POST /v1/subscriptions/:id/cancel/submit`](./manage/submit-cancel.mdx)    | Sends it when the wallet signs first  | `submitCancel`   |
 | [`POST /v1/subscriptions/:id/resume`](./manage/resume.mdx)                  | Builds the undo of a cancellation     | `resume`         |
 | [`POST /v1/subscriptions/:id/resume/confirm`](./manage/confirm-resume.mdx)  | Confirms it                           | `confirmResume`  |
+| [`POST /v1/subscriptions/:id/resume/submit`](./manage/submit-resume.mdx)    | Sends it when the wallet signs first  | `submitResume`   |
 | [`POST /v1/subscriptions/:id/close`](./manage/close.mdx)                    | Builds the closing of an ended one    | `close`          |
 | [`POST /v1/subscriptions/:id/close/confirm`](./manage/confirm-close.mdx)    | Confirms it                           | `confirmClose`   |
+| [`POST /v1/subscriptions/:id/close/submit`](./manage/submit-close.mdx)      | Sends it when the wallet signs first  | `submitClose`    |
 
 See [Subscribe from your server](../docs/subscribe.mdx) and
 [Manage from your server](../docs/manage.mdx) for how these calls chain.
+
+### Offers and accesses
+
+| Route                                                              | What it does                            | SDK                   |
+| ------------------------------------------------------------------ | --------------------------------------- | --------------------- |
+| [`POST /v1/offers`](./offers/create.mdx)                           | Creates an offer, sold once             | `offers.create`       |
+| [`GET /v1/offers`](./offers/list.mdx)                              | Every offer of the project              | `offers.list`         |
+| [`GET /v1/offers/:id`](./offers/retrieve.mdx)                      | One offer                               | `offers.retrieve`     |
+| [`PATCH /v1/offers/:id`](./offers/update.mdx)                      | Changes its name, price, token or kind  | `offers.update`       |
+| [`POST /v1/offers/:id/archive`](./offers/archive.mdx)              | Takes it down                           | `offers.archive`      |
+| [`GET /v1/plans/:slug/offer-variants`](./plans/offer-variants.mdx) | The offers a plan may be declined into  | `plans.offerVariants` |
+| [`POST /v1/plans/:slug/offers`](./plans/create-offers.mdx)         | Creates the variants you picked         | `plans.createOffers`  |
+| [`GET /v1/accesses`](./accesses/list.mdx)                          | Every access, with its plans and offers | `accesses.list`       |
+| [`GET /v1/accesses/:slug`](./accesses/retrieve.mdx)                | One access                              | `accesses.retrieve`   |
+
+See [Sell access once](../docs/offers.mdx) and
+[Plans and offers in one access](../docs/accesses.mdx).
 
 ### Events
 

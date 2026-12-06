@@ -89,7 +89,11 @@ const data = await response.json();
         "closable": false,
         "closable_from": null,
         "created_at": "2026-01-01T00:00:00.000Z",
-        "confirmed_at": "2026-01-01T00:00:05.000Z"
+        "confirmed_at": "2026-01-01T00:00:05.000Z",
+        "deposit": {
+            "paid_by": "wallet",
+            "comes_back_to": "wallet"
+        }
     }
 }
 ```
@@ -121,7 +125,8 @@ const data = await response.json();
         "closable": false,
         "closable_from": null,
         "created_at": "2026-01-01T00:00:00.000Z",
-        "confirmed_at": null
+        "confirmed_at": null,
+        "deposit": null
     },
     "reason": "The transaction expired before it landed.",
     "reason_code": "transaction_expired"

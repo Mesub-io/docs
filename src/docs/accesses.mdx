@@ -1,0 +1,115 @@
+---
+$schema: https://holocron.so/frontmatter.json
+title: "Group plans and offers in one access"
+sidebarTitle: Plans and offers in one access
+description: "One slug for a subscription and for one-time offers: decline a plan into passes and lifetime access, and check them all with a single hasAccess call."
+icon: "lucide:layers"
+---
+
+An **access** is what a customer gets under one slug, such as `pro`. It can be
+granted by plans, charged every period, and by offers, paid once. Your code
+never asks which: `hasAccess(customer, 'pro')` answers yes for a subscriber
+and for a buyer alike.
+
+## In short
+
+- An access has a slug, a name, the plans that grant it and the offers that
+  grant it.
+- A plan belongs to one access at most. An offer always belongs to one.
+- Slugs of plans and accesses share one namespace in a project: an access may
+  wear the slug of a plan it holds, never another plan's.
+- Read them with [`GET /v1/accesses`](../reference/accesses/list.mdx) and
+  [`GET /v1/accesses/:slug`](../reference/accesses/retrieve.mdx).
+
+```json
+{
+    "slug": "pro",
+    "name": "Pro",
+    "plans": [{ "slug": "pro", "status": "active" }],
+    "offers": [
+        { "id": "cmg1x0off0001", "name": "Pro 30 days", "status": "active" },
+        { "id": "cmg1x0off0002", "name": "Pro lifetime", "status": "active" }
+    ],
+    "created_at": "2026-01-01T00:00:00.000Z",
+    "updated_at": "2026-01-01T00:00:00.000Z"
+}
+```
+
+## Decline a plan into offers
+
+A plan can be sold once as well, under its own slug: a pass of its period, a
+longer pass, and lifetime access. Mesub proposes the variants from the plan's
+period:
+
+| Plan period      | Variants proposed                   |
+| ---------------- | ----------------------------------- |
+| 1 day            | 1 day pass, 7 day pass, lifetime    |
+| 7 days           | 7 day pass, 30 day pass, lifetime   |
+| 30 days          | 30 day pass, 365 day pass, lifetime |
+| 365 days         | 365 day pass, lifetime              |
+| Other whole days | A pass of one period, lifetime      |
+| Not whole days   | Lifetime                            |
+
+A pass comes priced at the plan's price times the whole periods it holds: 4
+weeks for 30 days, 12 months for a year. A 10 USDC plan every 30 days proposes
+a 30 day pass at 10 USDC and a 365 day pass at 120 USDC. Change any price you
+like. Mesub never prices lifetime access: you do.
+
+In the dashboard, open the plan and tick the variants you want: none is
+ticked by default. From your server, read the ladder, then create what you
+picked:
+
+```bash
+curl "https://api.mesub.io/v1/plans/pro/offer-variants" \
+  -H "Authorization: Bearer $MESUB_API_KEY"
+
+curl -X POST "https://api.mesub.io/v1/plans/pro/offers" \
+  -H "Authorization: Bearer $MESUB_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "variants": [
+      { "access_kind": "pass", "access_days": 30, "amount": "10000000" },
+      { "access_kind": "lifetime", "amount": "200000000" }
+    ]
+  }'
+```
+
+The variants are created all together or not at all. They join the plan's
+access; a plan with none gets one, named after the plan and wearing its slug,
+so `pro` keeps naming the same thing. Each variant counts as one offer under
+your [tier's limit](./pricing.mdx#offers-and-purchases): on Free, a plan can
+be declined into one variant only.
+
+A variant left without a `token` takes the plan's. `name` defaults to the
+plan's name and the length, such as `Pro 30 days` or `Pro 1 year`. A rung
+already sold by a live offer of the access is refused with `variant_taken`,
+one that is not on the ladder with `variant_not_on_ladder`.
+
+Variants live only in Mesub: the plan on chain does not change.
+
+To add a plan to an access you made for an offer, or take one out, use the
+dashboard. A plan leaves an access only while no subscription to it may still
+hold that access.
+
+## When the plans stop
+
+Each offer has `stops_with_plans`, true by default: when the last live plan of
+its access stops, the offer stops selling too and turns `stopped`. Paid
+purchases keep their access. Set it to false, at creation or with
+`PATCH /v1/offers/:id`, to keep selling after the plans end.
+
+## A subscriber and a buyer
+
+Both answer to the same slug. When a customer has both, access runs to the
+later of the two dates, and `hasAccess` says where it comes from: see
+[access from a purchase](./access.mdx#access-from-a-purchase).
+
+Mesub never charges twice for the same thing:
+
+- A customer who bought lifetime access cannot subscribe to a plan of that
+  access: the subscription is refused.
+- A subscriber who buys lifetime access keeps their subscription. Mesub never
+  cancels it alone: the checkout's success page offers the customer to cancel
+  it, and you decide too.
+- A customer who already paid an offer cannot pay it again, except a pass,
+  which extends.
