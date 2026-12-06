@@ -5,7 +5,7 @@ sidebarTitle: Overview
 description: "The webhooks Mesub posts to your endpoints: delivery headers, signature checks, event and delivery ids, the shape of every event, and the full list."
 ---
 
-Mesub posts an event to your endpoints when a subscription changes. This
+Mesub posts an event to your endpoints when a subscription changes, and when a one-time purchase is paid or canceled. This
 section is the reference of what is sent. To set an endpoint up and write its
 handler, read the [Webhooks guide](../../docs/webhooks.mdx).
 
@@ -77,11 +77,12 @@ Every event has the same shape:
 | `created_at`  | When Mesub wrote the event. On an access event, or a cancellation's end, `detail.changed_at` is the moment |
 | `network`     | The Solana network: `devnet` or `mainnet-beta`                                                             |
 | `api_version` | The version `data` and `detail` are written in, as `Mesub-Version` names it                                |
-| `sequence`    | Its place among this subscription's events: 1, 2, 3... Absent on some events                               |
+| `sequence`    | Its place among this subscription's events: 1, 2, 3... Absent on some events, and on purchase events       |
 | `data`        | The subscription, as [Retrieve a subscription](../subscriptions/retrieve.mdx) answers it, shortened here   |
 | `detail`      | The event's own fields. Empty on most events                                                               |
 | `test`        | `true` on a delivery sent by hand, from the dashboard or by a connected agent. Absent otherwise            |
 
+On a [purchase event](#purchase-events), `data` is the purchase. Otherwise
 `data` is the subscription as it stood right after the change that raised the
 event, however late the delivery. Events raised by the same change share it:
 a last retry that fails raises `subscription.payment_failed` and
@@ -121,6 +122,8 @@ a resend too: `{ type, created_at, data }`, with `detail` inside `data`, no
 | [`subscription.unpaused`](./subscription-unpaused.mdx)                 | A parked seat is back                                   |
 | [`subscription.access_granted`](./subscription-access-granted.mdx)     | Access started, and was off just before                 |
 | [`subscription.access_revoked`](./subscription-access-revoked.mdx)     | Access ended, and was on just before                    |
+| `purchase.paid`                                                        | A one-time purchase was paid                            |
+| `purchase.canceled`                                                    | You canceled a purchase before it was paid              |
 | [`test`](./test.mdx)                                                   | Sent by hand, from the dashboard or a connected agent   |
 
 Mesub may add a type later: keep a default branch.
@@ -134,6 +137,16 @@ there below one you have already read, so don't stop at the first id you know:
 and `signature` of the first transfer. It is null when the subscription landed
 in a period paid only in part, which the next charge collects, and absent on
 events written before Mesub added it.
+
+## Purchase events
+
+`purchase.paid` is sent once per purchase, when its transaction is final with
+the exact amount. `purchase.canceled` is sent when you cancel one before it is
+paid. A purchase left unpaid and closed by Mesub sends no event.
+
+Their `data` is the purchase and their `detail` is empty. They carry no
+`sequence`. See [purchases](../../docs/webhooks.mdx#purchases) for a full
+event.
 
 ## Ends, parked seats
 
