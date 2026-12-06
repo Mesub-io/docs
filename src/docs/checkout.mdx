@@ -134,9 +134,9 @@ paid, a visit to `success_url` does not.
 ## The link never expires
 
 A checkout link always opens and always lets the buyer pay. A purchase left
-unpaid for a day is closed by Mesub, with no event; if the buyer comes back
-to its link later, the page opens a fresh purchase of the same offer on its
-own.
+unpaid for 30 minutes is closed by Mesub, with no event; if the buyer comes
+back to its link later, the page opens a fresh purchase of the same offer on
+its own. A payment that lands after the close still pays the purchase.
 
 ## What the buyer sees and pays
 
@@ -188,12 +188,11 @@ Nothing is paid, and the link still works.
 
 ## A purchase
 
-| `status`   | When                                                |
-| ---------- | --------------------------------------------------- |
-| `open`     | Made, not paid yet                                  |
-| `paid`     | Its transaction is final, with the exact amount     |
-| `canceled` | Canceled before it was paid                         |
-| `expired`  | Left unpaid for a day and closed by Mesub; no event |
+| `status`  | When                                                     |
+| --------- | -------------------------------------------------------- |
+| `open`    | Made, not paid yet                                       |
+| `paid`    | Its transaction is final, with the exact amount          |
+| `expired` | Left unpaid for 30 minutes and closed by Mesub; no event |
 
 Keep a default branch: Mesub may add a status.
 
@@ -236,7 +235,7 @@ Keep a default branch: Mesub may add a status.
 
 `GET /v1/purchases` lists your project's purchases, newest first, 20 to a
 page and up to 100 with `limit`. It answers the paid ones unless `status` says
-otherwise: `open`, `expired`, `canceled` or `all`. Narrow it with `offer` (an
+otherwise: `open`, `expired` or `all`. Narrow it with `offer` (an
 offer's id), `access` (an access's slug, or an alias of one), `external_id`,
 and `from` and `to`, which read `paid_at` on paid purchases and `created_at`
 on the others. Page with `starting_after`, the id of the last purchase you got,

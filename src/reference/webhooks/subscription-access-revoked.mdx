@@ -58,7 +58,9 @@ import { More } from '../../components/api/more'
     "detail": {
         "changed_at": "2026-01-31T00:00:00.000Z",
         "blocked_reason": null,
-        "access_until": "2026-01-31T00:00:00.000Z"
+        "access_until": "2026-01-31T00:00:00.000Z",
+        "still_has_access": false,
+        "source": null
     }
 }
 ```
@@ -87,6 +89,8 @@ Access ended: the subscription grants no access now, and did just before. It sto
 <More>
 
 Drive the customer's access from `subscription.access_granted` and `subscription.access_revoked` alone: they are sent only when access actually changes, and every change sends one. The other events say why. Apply them in the order of `sequence`, since deliveries may arrive in any order: the last one applied says whether the customer has access. `data.access` is false.
+
+A customer may hold the same access by a purchase too, a lifetime or a pass: `detail.still_has_access` is then true and `detail.source` `purchase`, and the customer keeps access though this subscription no longer grants it.
 
 Mesub posts this to every endpoint of the project subscribed to it. Answer with a 2xx within 10 seconds.
 

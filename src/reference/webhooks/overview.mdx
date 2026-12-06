@@ -5,7 +5,7 @@ sidebarTitle: Overview
 description: "The webhooks Mesub posts to your endpoints: delivery headers, signature checks, event and delivery ids, the shape of every event, and the full list."
 ---
 
-Mesub posts an event to your endpoints when a subscription changes, and when a one-time purchase is paid or canceled. This
+Mesub posts an event to your endpoints when a subscription changes, and when a one-time purchase is paid. This
 section is the reference of what is sent. To set an endpoint up and write its
 handler, read the [Webhooks guide](../../docs/webhooks.mdx).
 
@@ -123,7 +123,6 @@ a resend too: `{ type, created_at, data }`, with `detail` inside `data`, no
 | [`subscription.access_granted`](./subscription-access-granted.mdx)     | Access started, and was off just before                 |
 | [`subscription.access_revoked`](./subscription-access-revoked.mdx)     | Access ended, and was on just before                    |
 | `purchase.paid`                                                        | A one-time purchase was paid                            |
-| `purchase.canceled`                                                    | You canceled a purchase before it was paid              |
 | [`test`](./test.mdx)                                                   | Sent by hand, from the dashboard or a connected agent   |
 
 Mesub may add a type later: keep a default branch.
@@ -141,10 +140,9 @@ events written before Mesub added it.
 ## Purchase events
 
 `purchase.paid` is sent once per purchase, when its transaction is final with
-the exact amount. `purchase.canceled` is sent when you cancel one before it is
-paid. A purchase left unpaid and closed by Mesub sends no event.
+the exact amount. A purchase left unpaid and closed by Mesub sends no event.
 
-Their `data` is the purchase and their `detail` is empty. They carry no
+Its `data` is the purchase and its `detail` is empty. It carries no
 `sequence`. See [purchases](../../docs/webhooks.mdx#purchases) for a full
 event.
 

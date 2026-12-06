@@ -234,7 +234,6 @@ A handler running on your machine needs a public URL. A tunnel such as
 | `subscription.access_granted`   | Access started, and was off just before                 |
 | `subscription.access_revoked`   | Access ended, and was on just before                    |
 | `purchase.paid`                 | A one-time purchase was paid                            |
-| `purchase.canceled`             | A purchase was canceled before it was paid              |
 | `test`                          | Sent by hand, from the dashboard or a connected agent   |
 
 Mesub may add a type later: keep a default branch. The reference has
@@ -534,17 +533,14 @@ end itself: an event delivered in between can carry `status: "active"` with
 
 ## Purchases
 
-A one-time [offer](./offers.mdx) sends two events:
+A one-time [offer](./offers.mdx) sends one event: `purchase.paid`, once per
+purchase, when its transaction is final with the exact amount and your wallet
+has received `data.amount_to_merchant`.
 
-- `purchase.paid`, once per purchase, when its transaction is final with the
-  exact amount and your wallet has received `data.amount_to_merchant`.
-- `purchase.canceled`, when a purchase was canceled before it was paid.
-  Nothing was paid, and no access was given.
-
-A purchase left unpaid and closed by Mesub sends nothing. Their `data` is the
-purchase, as [checkout links](./checkout.mdx#a-purchase) describes it, and
-their `detail` is empty. They carry no `sequence`: each is sent once per
-purchase, so drop a repeat by `event.id` and that is all.
+A purchase left unpaid and closed by Mesub sends nothing. Its `data` is the
+purchase, as [checkout links](./checkout.mdx#a-purchase) describes it, and its
+`detail` is empty. It carries no `sequence`: it is sent once per purchase, so
+drop a repeat by `event.id` and that is all.
 
 ```ts
 switch (event.type) {
