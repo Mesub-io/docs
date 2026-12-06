@@ -151,7 +151,7 @@ Name the customer by exactly one of these:
 | ------------- | ------------------------------------ | ---------------------------------------------------------------- |
 | `external_id` | Your app has its own login           | Follows the person whichever wallet pays                         |
 | `wallet`      | The connected wallet is the customer | A string alone works too                                         |
-| `email`       | A support lookup                     | The address they typed when subscribing, never verified by Mesub |
+| `email`       | A support lookup, or a buyer you know by email only | The address given when subscribing or at checkout, never verified by Mesub |
 
 `external_id` is the id you passed when the subscription was created. The
 widget routes pass it for you, from what your `customer` function returns.
@@ -267,7 +267,7 @@ purchase outlives a plan's end date: a lifetime buyer keeps access after it.
 | `source`       | `access_until`                                       |
 | -------------- | ---------------------------------------------------- |
 | `subscription` | When the paid period ends, unless a charge renews it |
-| `purchase`     | When the pass ends. Null on lifetime access          |
+| `purchase`     | When the last pass ends, stacked. Null on lifetime access |
 | `null`         | No access, and `access_until` is null too            |
 
 ```json
@@ -278,8 +278,33 @@ purchase outlives a plan's end date: a lifetime buyer keeps access after it.
 }
 ```
 
-A customer with both a subscription and a purchase keeps access to the later
-of the two dates, and lifetime access never ends. Show `access_until` to tell
+Passes of the same access stack: a pass bought while another runs starts
+where it ends, so `access_until` is the end of the last one, not the payment
+plus its days. A customer with both a subscription and a purchase keeps
+access to the later of the two dates, and lifetime access never ends.
+
+To show where access comes from, read `source` in a few steps:
+
+1. Ask `hasAccess` for the customer as your login knows them,
+   `{ external_id }`, or `{ email }` for a customer you sell to by email
+   only. Never by wallet: a purchase is never found that way.
+2. Gate on `access` alone.
+3. Then branch on `source` for what you show:
+
+```ts
+const answer = await mesub.access({ external_id: user.id }, 'pro');
+if (!answer.access) return showPricing();
+switch (answer.source) {
+    case 'purchase':
+        return answer.access_until === null
+            ? show('Lifetime access')
+            : show(`Pass until ${answer.access_until}`);
+    case 'subscription':
+        return show('Subscribed');
+    default:
+        return show('Access'); // a source newer than your code
+}
+``` Show `access_until` to tell
 a customer how long they have, never to decide: gate on `access`.
 
 Mesub may add a `source` later, so keep a default branch.

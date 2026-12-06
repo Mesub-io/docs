@@ -408,22 +408,29 @@ customer who also bought a lifetime access or a pass of the same access keeps
 that access when their subscription ends: `subscription.access_revoked` still
 comes, with `data.access` false.
 
-So if you sell [offers](./offers.mdx) too, ask again before cutting anyone
-off. `hasAccess` counts purchases, by the customer's `external_id` or email,
-never by wallet:
+So if you sell [offers](./offers.mdx) too, read `detail.still_has_access`
+before cutting anyone off. It is true when a paid purchase of the same access,
+an alias's included, still grants it at `detail.changed_at`: a lifetime, or a
+pass not ended then. `detail.source` then says what grants it, `purchase`, and
+is null otherwise. Mesub matches the purchase on `data.external_id`, else
+`data.email`, never on the wallet.
 
 ```ts
 case 'subscription.access_revoked': {
-    const { external_id } = event.data;
-    const stillHasAccess =
-        external_id !== null && (await mesub.hasAccess({ external_id }, 'pro'));
-    if (!stillHasAccess) await revokeAccess(event.data.id);
+    if (event.detail.still_has_access === true) break; // a purchase keeps it
+    if (event.detail.still_has_access === undefined) {
+        // An event written before the field: ask now.
+        const { external_id } = event.data;
+        if (external_id !== null && (await mesub.hasAccess({ external_id }, 'pro'))) break;
+    }
+    await revokeAccess(event.data.id);
     break;
 }
 ```
 
-Ask for the slug your code gates on, the access's, so that every plan and
-offer of it counts.
+A pass that keeps the access ends later with no event of its own: check
+`hasAccess` for the slug your code gates on, the access's, when you need the
+answer now. Keep a default branch on `source`: Mesub may add a value.
 
 ## The first payment
 
@@ -547,7 +554,8 @@ switch (event.type) {
     case 'purchase.paid': {
         const purchase = event.data;
         // purchase.external_id bought purchase.slug:
-        // for good, or until purchase.access_until on a pass
+        // for good, or until purchase.access_until on a pass,
+        // which runs after the customer's earlier passes of the access
         await recordSale(purchase.id, purchase.amount_to_merchant);
         break;
     }
@@ -592,8 +600,14 @@ only to react to a sale, such as a welcome mail or your own books.
 
 </Expandable>
 
-An endpoint receives only the events it picked: tick the purchase events on
-it in the dashboard.
+An endpoint receives only the events it picked. To receive sales:
+
+1. In the dashboard, under **Developers** then **Webhooks**, tick `purchase.paid` on an endpoint,
+   or create one with it.
+2. Verify each delivery as for any event, with
+   [the handler above](#create-a-handler).
+3. Drop a repeat by `event.id`, then record the sale.
+4. Gate on `hasAccess`, not on the event: it already counts the purchase.
 
 ## Delivery behavior
 

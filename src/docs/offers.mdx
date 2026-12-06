@@ -32,7 +32,9 @@ offers, so one check covers subscribers and buyers.
 | `pass`        | `access_days` from the payment | Adds `access_days` after the current pass ends |
 
 A pass is 1 to 3,650 days. Access goes to the customer named in the
-purchase, by your `external_id`, never to the wallet that paid.
+purchase, by your `external_id`, else by email, never to the wallet that paid.
+A customer who holds lifetime access cannot buy a pass of it:
+`lifetime_already_held`.
 
 ## Sell lifetime access
 
@@ -109,7 +111,10 @@ The same call, with `pass` and its length:
 
 A pass runs from the payment for `access_days`. A customer who buys it again
 while it runs keeps the days left: the new pass starts where the current one
-ends. Two clicks on the same button still make one purchase.
+ends. Passes stack across every pass offer of the access, an alias's
+included, so a 7 day pass bought during a 30 day pass adds 7 days after it.
+Each purchase's `access_until` is its own stacked end, and `hasAccess`
+answers the last one. Two clicks on the same button still make one purchase.
 
 ## Where the money goes
 
@@ -125,7 +130,23 @@ The address is set at creation and never changes: an edit cannot move it.
 
 `PATCH /v1/offers/:id` changes the name, the description, the price, the
 token (with an amount in the same call) and `stops_with_plans`. It never
-changes the access it grants or where it pays.
+changes where it pays.
+
+While nobody has bought the offer, `access` moves it to another access of
+the project, by its slug or an alias of one:
+
+```bash
+curl -X PATCH "https://api.mesub.io/v1/offers/cmg1x0off0001" \
+  -H "Authorization: Bearer $MESUB_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "access": "pro" }'
+```
+
+The access it leaves is removed when nothing else holds it: no plan, no other
+offer, no alias. Once someone paid the offer, or a payment of it is on its
+way, its buyers hold its slug and the edit is refused with
+`offer_access_fixed`: merge the two accesses on the
+[Accesses page](./accesses.mdx#group-accesses) instead.
 
 The access kind and days can change until the first purchase. After that the
 edit is refused with `offer_terms_fixed`: archive the offer and create
@@ -135,6 +156,11 @@ was opened with.
 `POST /v1/offers/:id/archive` takes an offer down. It sells nothing more,
 paid purchases keep their access, and it frees its place under your
 [tier's limit](./pricing.mdx#offers-and-purchases). Nothing is deleted.
+
+An offer an agent prepared and nobody activated yet can be deleted instead,
+in the dashboard: it never sold and never had a link. Its access goes with it
+when it was made for it and holds nothing else. Any other offer is archived,
+never deleted.
 
 An offer has one of three statuses:
 
@@ -172,6 +198,7 @@ The answer says where access comes from and until when: see
 | 409    | `team_wallet_required`       | The organization has no team wallet yet                 |
 | 409    | `offer_archived`             | An archived offer changes no more                       |
 | 409    | `offer_terms_fixed`          | The access kind or days, once a purchase exists         |
+| 409    | `offer_access_fixed`         | `access` on an offer someone bought: merge instead      |
 
 The [reference](../reference/offers/create.mdx) has every field and every
 code.

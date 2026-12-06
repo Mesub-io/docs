@@ -2,7 +2,7 @@
 $schema: https://holocron.so/frontmatter.json
 title: "Update an offer"
 sidebarTitle: "Update an offer"
-description: "Changes its name, description, price, access kind and days, how long a purchase stays open, or whether it stops with the plans of its access. Never the..."
+description: "Changes its name, description, price, access kind and days, whether it stops with the plans of its access, or the access it grants (access, while nobody..."
 api: "PATCH /v1/offers/{id}"
 hideTitle: true
 gridGap: 36
@@ -135,6 +135,6 @@ const data = await response.json();
 
 <Endpoint id="updateOffer">
 
-Changes its name, description, price, access kind and days, how long a purchase stays open, or whether it stops with the plans of its access. Never the access it grants or where it pays. A purchase already open keeps the price it was opened with; the access kind and days stay once any purchase exists. Another token takes an amount in the same call.
+Changes its name, description, price, access kind and days, whether it stops with the plans of its access, or the access it grants (`access`, while nobody paid the offer and no payment of it is on its way; the access it leaves is removed when nothing else holds it). Never where it pays. A purchase already open keeps the price it was opened with; the access kind and days stay once any purchase exists. Another token takes an amount in the same call.
 
 </Endpoint>

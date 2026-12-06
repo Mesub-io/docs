@@ -120,6 +120,11 @@ another. A merge has a direction:
   plan that moved in answers to the kept slug at once, and so does every
   buyer.
 
+Before it merges, the dashboard shows what the merge moves: the slugs that
+will answer for the kept access as aliases, and on each side how many
+subscribers and buyers hold it and the slugs they gain. Nothing moves until
+you confirm.
+
 To keep a plan's slug, keep the plan's access and merge the other into it. For
 a `pro` plan and a lifetime sold under an access of its own, merge the
 lifetime's access into `pro`.
@@ -135,6 +140,28 @@ exceptions:
 Taken out, the plan gets its own access back, under its own slug. Its
 subscribers keep that slug and lose only what the grouping gave them. Buyers
 keep the access they bought.
+
+## Changes an agent prepares
+
+A connected agent can prepare a merge, a take out or a rename, never apply
+it: see [the MCP server](./mcp.mdx). The change waits on the **Accesses**
+page, with the same preview, until the Owner or an Admin applies or dismisses
+it. It is checked again against the rules when you open it and when you
+apply it. If the accesses moved since and it no longer applies, it turns
+stale, with a reason in words and a code:
+
+| Code               | Why it no longer applies                                                       |
+| ------------------ | ------------------------------------------------------------------------------ |
+| `merged_elsewhere` | The access, or the one to merge in, was merged into another since              |
+| `plan_gone`        | The plan to take out is no longer in the access                                |
+| `slug_given`       | The access wears the plan's slug: the plan stays in it                         |
+| `buyers_hold_slug` | Buyers hold the access and the plan's slug is an alias there                   |
+| `slug_taken`       | The slug the plan would take back is taken by another access, plan or alias    |
+| `other`            | Another rule refuses it: read the reason                                       |
+
+A stale change does nothing. Prepare it again from the accesses as they
+stand, or make the change yourself. Mesub may add a code: keep a default
+branch.
 
 ## When the plans stop
 
@@ -159,5 +186,12 @@ Mesub never charges twice for the same thing:
 - A subscriber who buys lifetime access keeps their subscription. Mesub never
   cancels it for them: the customer cancels it from their wallet, as any
   subscription.
-- A customer who already paid an offer cannot pay it again, except a pass,
-  which extends.
+- A customer who already paid a lifetime offer cannot pay it again. A pass
+  can be bought again: it starts where the customer's running pass of the
+  access ends.
+- A customer who holds lifetime access cannot buy a pass of it: the link is
+  refused with `lifetime_already_held`.
+
+When a subscription ends while a purchase still grants the access,
+[`subscription.access_revoked`](./webhooks.mdx#when-you-also-sell-once) says
+so in `detail.still_has_access`.
