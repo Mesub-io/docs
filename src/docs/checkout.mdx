@@ -14,7 +14,8 @@ leaves your server.
 ## In short
 
 1. Your server calls `POST /v1/offers/:id/checkouts` with the customer's
-   `external_id`, and gets a purchase and its `url`.
+   `external_id`, or their `email` when you know them by email only, and gets
+   a purchase and its `url`.
 2. Send the customer to `url`. They connect a wallet and approve one
    transaction.
 3. Mesub sends it, waits until it is final, marks the purchase `paid` and
@@ -114,6 +115,28 @@ Access goes to the customer it names, never to the wallet that paid, and it is
 how [`hasAccess`](./access.mdx) finds them. The link shows neither the id nor
 the email.
 
+## A customer you know by email only
+
+Without an account system of your own, name the customer by `email` and leave
+`external_id` out:
+
+```json
+{
+    "email": "ada@example.com",
+    "success_url": "https://example.com/welcome"
+}
+```
+
+The customer is then that email: access, a lifetime paid once and passes
+running one after the other go by it, among the purchases that carry no
+`external_id`. A purchase made with an `external_id` belongs to that id,
+whatever email came with it, so one customer is never counted as two. Ask
+`hasAccess({ email }, slug)` and `GET /v1/purchases?email=...` for this
+customer. The email is lowercased; send one you verified.
+
+A link must name its customer: with neither field, the call is refused with
+`400 customer_required`.
+
 Asked again for the same customer, offer, email and addresses, Mesub hands
 back the purchase still open rather than a new one.
 
@@ -168,9 +191,17 @@ Mesub keeps none of it.
 Before building anything, Mesub checks that the wallet holds the price and the
 fee. If not, the page says so.
 
-A customer who already paid this offer is told they have it, and cannot pay it
-twice. A pass is the exception: bought again while it runs, it adds its days
-after the current pass ends.
+A customer who already paid a lifetime offer is told they have it, and cannot
+pay it twice: a new link is refused with `409 offer_already_paid`.
+
+A pass may be bought again. Passes of the same access run one after the
+other: a pass bought while one runs starts where the running one ends, not at
+the payment. On a pass, the page shows the customer where their current pass
+runs to, if one runs, and where the new one will end once paid.
+
+A customer who holds lifetime access to what a pass grants, through any offer
+of the access or one merged into it, has nothing to buy: the link is refused
+with `409 lifetime_already_held`, and a page already open says they have it.
 
 ## Once it is paid
 
@@ -229,7 +260,7 @@ Keep a default branch: Mesub may add a status.
 | `amount_to_merchant` | What your wallet received. Null until paid                             |
 | `wallet`             | The wallet that paid. Null until paid                                  |
 | `tx_id`              | The transaction that paid it. Null until paid                          |
-| `access_until`       | When a pass bought by it ends. Null on lifetime access, and until paid |
+| `access_until`       | When a pass bought by it ends, stacked after the customer's earlier passes. Null on lifetime access, and until paid |
 
 ## Read purchases
 
@@ -237,6 +268,7 @@ Keep a default branch: Mesub may add a status.
 page and up to 100 with `limit`. It answers the paid ones unless `status` says
 otherwise: `open`, `expired` or `all`. Narrow it with `offer` (an
 offer's id), `access` (an access's slug, or an alias of one), `external_id`,
+`email` (every purchase carrying it, in any case, an `external_id` or not),
 and `from` and `to`, which read `paid_at` on paid purchases and `created_at`
 on the others. Page with `starting_after`, the id of the last purchase you got,
 while `has_more` is true.

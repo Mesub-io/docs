@@ -114,6 +114,8 @@ or on another project than the pin, connect again and choose it.
 | --------------- | ------------------------------------------------------------------------------------------------------------- |
 | `prepare_plan`  | Fill in a plan for you. It does not exist until the organization wallet signs it                              |
 | `prepare_offer` | Fill in a one-time offer, a lifetime access or a pass. Nothing sells until the Owner or an Admin activates it |
+| `prepare_access_change` | Prepare a merge of two accesses, a plan taken out of one, or a rename. Nothing moves until the Owner or an Admin applies it |
+| `list_access_changes` | The changes this connection prepared that still wait, and those gone stale, with their reason and `stale_code` |
 
 Before preparing, your agent asks you two things: whether to **lock the receiving wallets** (up to four, and which one is paid for now) and whether the plan **has an end**, a day and a time in UTC. A locked list can never change once the plan is signed. With no list, the plan pays into the organization wallet, and the Owner or an Admin can change the receiving wallet later in the dashboard.
 
@@ -121,7 +123,9 @@ Then it asks whether you also want to **sell the plan once**: a lifetime access,
 
 **What `prepare_offer` fills in.** A name, a price as you would write it, a token (SOL, USDC, USDT or PYUSD), lifetime or a pass and its days, and the access it grants: one you have, by its slug or an alias, or a new one, whose slug Mesub derives from its name. The agent never sets a slug, and never chooses where an offer pays: it pays the organization wallet. The offer waits as prepared, and nothing is on sale until the Owner or an Admin opens its link in the dashboard and activates it. See [sell access once](./offers.mdx).
 
-**Accesses are changed in the dashboard.** No tool groups two accesses, takes a plan out or renames an access. Ask the agent and it explains the change, then sends you to the **Accesses** page of the dashboard, where you make it. See [plans and offers in one access](./accesses.mdx).
+**Accesses are changed in the dashboard.** The agent can prepare a merge, a take out or a rename, after asking you, never apply it. It hands you the link to the change on the **Accesses** page, where the Owner or an Admin reads what it moves and applies or dismisses it. A change the accesses moved past turns stale, with a code saying why: see [changes an agent prepares](./accesses.mdx#changes-an-agent-prepares).
+
+**A prepared offer nobody activated** can be deleted in the dashboard; an offer that was ever activated is only archived.
 
 **Who signs a plan the agent prepared.** Whoever holds the **organization
 wallet**. The plan waits in **To sign**. The agent hands you the plan's page,
