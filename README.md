@@ -1,7 +1,7 @@
 # Mesub docs
 
-The documentation of [Mesub](https://mesub.io), payments on Solana:
-subscriptions and one-time sales.
+The documentation of [Mesub](https://mesub.io), a non-custodial Solana payment
+processor: subscriptions and one-time sales, paid straight to your wallet.
 
 Mesub sells access two ways: a subscription charged every period, or a
 one-time sale of lifetime access or a pass. The money goes from the customer's
