@@ -175,21 +175,20 @@ without sending it: Mesub checks it, then sends it.
 | Mesub     | Nothing: no cut on sales          |
 
 Mesub pays the Solana network fee of the transaction, and the buyer pays it
-back in the same transaction, in the token of the purchase:
+back in the same transaction:
 
-| Paid in               | The buyer pays back                      |
-| --------------------- | ---------------------------------------- |
-| USDC, USDT or PYUSD   | **0.01 of the token**                    |
-| SOL                   | The network's own fee, in SOL            |
-| Another token         | About a cent's worth of it, at its price |
-| A token with no price | The network's own fee, in SOL            |
+| Paid in             | The buyer pays back                        |
+| ------------------- | ------------------------------------------ |
+| USDC, USDT or PYUSD | **0.01 of the token**, in it               |
+| SOL                 | The network's own fee, in SOL              |
+| Any other token     | The network's own fee, in SOL, beside it   |
 
-So on a purchase in a token the buyer needs **no SOL**, except in a token Mesub
-knows no price for. The page shows the fee before the buyer approves, and
-Mesub keeps none of it.
+So on a purchase in USDC, USDT or PYUSD the buyer needs **no SOL**. In any
+other token, the wallet needs a little SOL beside the token. The page shows
+the fee before the buyer approves, and Mesub keeps none of it.
 
 Before building anything, Mesub checks that the wallet holds the price and the
-fee. If not, the page says so.
+fee, in SOL too when the fee is paid in SOL. If not, the page says so.
 
 A customer who already paid a lifetime offer is told they have it, and cannot
 pay it twice: a new link is refused with `409 offer_already_paid`.
@@ -199,9 +198,22 @@ other: a pass bought while one runs starts where the running one ends, not at
 the payment. On a pass, the page shows the customer where their current pass
 runs to, if one runs, and where the new one will end once paid.
 
-A customer who holds lifetime access to what a pass grants, through any offer
-of the access or one merged into it, has nothing to buy: the link is refused
-with `409 lifetime_already_held`, and a page already open says they have it.
+A customer who holds lifetime access to what an offer grants, through any
+offer of the access or one merged into it, has nothing to buy: a pass or
+another lifetime of it is refused with `409 lifetime_already_held`, and a page
+already open says they have it.
+
+The page checks the offer again when the buyer pays:
+
+- An offer stopped or archived since the page opened cannot be paid: the page
+  says it is no longer sold, and nothing is sent.
+- An open purchase follows the offer: if you changed its price, token or
+  payout address since, the page closes the old purchase and opens one at the
+  offer's terms of now. A payment already on its way keeps the terms it was
+  approved with.
+- Past your tier's [paid purchases](./pricing.mdx#offers-and-purchases), a
+  new link is refused with `409 purchase_cap_reached`, and a page already
+  open says the offer cannot be bought now.
 
 ## Once it is paid
 
@@ -273,14 +285,34 @@ and `from` and `to`, which read `paid_at` on paid purchases and `created_at`
 on the others. Page with `starting_after`, the id of the last purchase you got,
 while `has_more` is true.
 
-```bash
+<CodeGroup>
+
+```ts Node
+import { Mesub } from '@mesub/node';
+
+const mesub = new Mesub(); // reads MESUB_API_KEY
+
+const page = await mesub.purchases.list({
+    access: 'pro',
+    from: '2026-12-01T00:00:00Z',
+});
+// page.data, page.has_more
+```
+
+```bash cURL
 curl "https://api.mesub.io/v1/purchases?access=pro&from=2026-12-01T00:00:00Z" \
   -H "Authorization: Bearer $MESUB_API_KEY"
 ```
 
+</CodeGroup>
+
 `GET /v1/purchases/:id` answers one purchase, whatever its status, or
-`404 purchase_not_found`. `@mesub/node` has no method for these two routes
-yet: call them over HTTP, as above.
+`404 purchase_not_found`. In `@mesub/node`, `mesub.purchases.retrieve(id)`,
+from 0.1.8.
+
+```ts
+const purchase = await mesub.purchases.retrieve('cmg1x0pur0001');
+```
 
 A purchase read here carries, beside the fields above:
 

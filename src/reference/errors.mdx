@@ -233,6 +233,34 @@ above:
 | `retries_spent`         | 409    | On Free, the missed period's three retries are spent    |
 | `retry_deadline_passed` | 409    | On Free, the missed period ends too soon, or has ended  |
 
+## One-time sales
+
+What the routes of [offers](../docs/offers.mdx), [checkout
+links](../docs/checkout.mdx), purchases and accesses answer besides the
+general codes:
+
+| `code`                       | Status | When                                                                        |
+| ---------------------------- | ------ | --------------------------------------------------------------------------- |
+| `customer_required`          | 400    | A checkout link with neither `external_id` nor `email`                      |
+| `token_not_offered`          | 400    | A token an offer does not take                                              |
+| `offer_amount_required`      | 400    | A new token without an amount                                               |
+| `mint_not_on_chain`          | 400    | A `mint` that names no token on chain                                       |
+| `offer_cap_reached`          | 403    | The project holds all the active offers its tier allows                     |
+| `offer_not_found`            | 404    | No offer of yours under that id                                             |
+| `access_not_found`           | 404    | No access of yours under that slug or alias                                 |
+| `purchase_not_found`         | 404    | No purchase of yours under that id                                          |
+| `offer_archived`             | 409    | The offer is archived: it sells and changes no more                         |
+| `offer_stopped`              | 409    | The offer stopped with the plans of its access                              |
+| `offer_terms_fixed`          | 409    | The access kind or days, once a purchase exists                             |
+| `offer_access_fixed`         | 409    | Another access, once someone paid the offer: merge the accesses instead     |
+| `offer_already_paid`         | 409    | The customer already paid this lifetime offer                               |
+| `lifetime_already_held`      | 409    | The customer holds lifetime access to it, through any offer of the access   |
+| `purchase_cap_reached`       | 409    | The project took the paid purchases its tier allows: Free 30, Dev 150         |
+| `receiver_approval_required` | 409    | A payout address the team wallet never approved                             |
+| `team_wallet_required`       | 409    | The organization has no team wallet yet                                     |
+
+Each route's page lists the token codes (`mint_...`) it may answer too.
+
 ## Events
 
 | `code`            | Status | When                                                  |

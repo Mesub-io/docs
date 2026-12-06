@@ -149,6 +149,6 @@ A link for one customer to pay one offer, on Mesub's checkout page: they connect
 
 The link never expires: a purchase left unpaid for 30 minutes is closed, and opening its link opens a fresh one. It shows neither `external_id` nor `email`.
 
-A customer pays a lifetime offer once: once paid, a new link is refused with `offer_already_paid`. A pass may be bought again, and runs after the customer's passes of the same access still running. A customer holding lifetime access to what a pass grants (an alias's included) cannot buy the pass: `lifetime_already_held`.
+A customer pays a lifetime offer once: once paid, a new link is refused with `offer_already_paid`. A pass may be bought again, and runs after the customer's passes of the same access still running. A customer holding lifetime access to what an offer grants, bought through any offer of the access (an alias's included), cannot buy a pass or another lifetime of it: `lifetime_already_held`.
 
 </Endpoint>

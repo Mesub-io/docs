@@ -72,12 +72,16 @@ its own, so on Free a plan can be declined into one variant only. An archived
 or stopped offer takes no place, and deleting a prepared one frees its place.
 
 A **paid purchase** counts for good: the limit is on purchases in total, not
-per month. An open or expired purchase does not count.
+per month. An open or expired purchase does not count, but one with a payment
+on its way does, from the moment the buyer approves it.
 
 At the offer limit, a new offer is refused with `offer_cap_reached`: archive
-one, or move the project up. **Billing** shows the paid purchases against the
-purchase limit. Purchases already paid keep their access, whatever the tier
-becomes.
+one, or move the project up. At the purchase limit, a new checkout link is
+refused with `409 purchase_cap_reached`, and a checkout page already open
+says the offer cannot be bought now: nothing is signed or sent. Archiving an
+offer frees no purchase place: move the project up. **Billing** shows the paid
+purchases against the limit. Purchases already paid keep their access,
+whatever the tier becomes.
 
 ## Fees on a sale
 
@@ -85,9 +89,9 @@ Mesub takes 0% on a sale: you receive the whole price, in your wallet.
 
 The buyer pays the price and a network fee. On a purchase in USDC, USDT or
 PYUSD, the fee is 0.01 of that token, paid in it, so the buyer needs no SOL.
-On a purchase in SOL, it is the network's own fee, paid in SOL. In another
-token, it is about a cent's worth of that token, or the network's fee in SOL
-when Mesub knows no price for it. The fee pays back the fee payer that sends
+On a purchase in SOL, it is the network's own fee, paid in SOL. In any other
+token, it is the same network fee, paid in SOL beside the token, so the buyer
+needs a little SOL in the wallet. The fee pays back the fee payer that sends
 the transaction and pays the network for it (Kora): Mesub keeps none of it.
 The checkout shows it before the buyer approves. See [checkout links](./checkout.mdx#what-the-buyer-sees-and-pays).
 
