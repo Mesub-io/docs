@@ -1,0 +1,75 @@
+---
+$schema: https://holocron.so/frontmatter.json
+title: "purchase.canceled"
+sidebarTitle: "purchase.canceled"
+description: "purchase.canceled webhook from Mesub: A purchase was canceled before it was paid. Nothing was paid, and no access was given."
+hideTitle: true
+gridGap: 36
+---
+
+import { Endpoint } from '../../components/api/endpoint'
+import { More } from '../../components/api/more'
+
+<Aside full>
+
+<RequestExample>
+
+```json title="Payload" lines=false
+{
+    "id": "evt_cmg1x0evt0002",
+    "object": "event",
+    "type": "purchase.canceled",
+    "created_at": "2026-01-15T00:00:00.000Z",
+    "network": "mainnet-beta",
+    "api_version": "2026-10-02",
+    "data": {
+        "id": "cmg1x0pur0002",
+        "status": "canceled",
+        "offer_id": "cmg1x0off0001",
+        "slug": "pro",
+        "external_id": "user_123",
+        "email": "buyer@example.com",
+        "wallet": null,
+        "chain": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+        "asset": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp/token:EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+        "decimals": 6,
+        "amount": "200000000",
+        "amount_to_merchant": null,
+        "tx_id": null,
+        "access_kind": "lifetime",
+        "access_until": null,
+        "paid_at": null,
+        "created_at": "2026-01-14T10:00:00.000Z"
+    },
+    "detail": {}
+}
+```
+```ts title="@mesub/node" lines=false
+import { Mesub } from '@mesub/node';
+
+const mesub = new Mesub(); // reads MESUB_API_KEY and MESUB_WEBHOOK_SECRET
+
+// rawBody: the exact bytes received, never a parsed and rewritten body
+const event = await mesub.webhooks.verify(rawBody, headers);
+
+if (event.type === 'purchase.canceled') {
+    // event.id names the event, event.delivery_id the delivery (webhook-id)
+    // event.data is the purchase; event.detail is empty
+}
+```
+
+</RequestExample>
+
+</Aside>
+
+<Endpoint id="webhook_purchase_canceled">
+
+A purchase was canceled before it was paid. Nothing was paid, and no access was given.
+
+<More>
+
+Mesub posts this to every endpoint of the project subscribed to it. Answer with a 2xx within 10 seconds.
+
+</More>
+
+</Endpoint>

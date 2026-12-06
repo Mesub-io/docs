@@ -93,11 +93,16 @@ function fetchSample({ method, url, body }) {
   ].join('\n')
 }
 
+// Routes the spec gives an @mesub/node sample for, before the released SDK has
+// the method: the sample waits until it ships. Take a route out on its release.
+const unreleasedSdk = new Set(['listPurchases', 'retrievePurchase'])
+
 function requestExamples(method, route, operation) {
   const request = sampleRequest(method, route, operation)
+  const samples = unreleasedSdk.has(operation.operationId) ? [] : operation['x-codeSamples'] ?? []
   return [
     ...fence('bash', 'cURL', curl(request)),
-    ...(operation['x-codeSamples'] ?? []).flatMap((sample) => fence('ts', sample.label, sample.source)),
+    ...samples.flatMap((sample) => fence('ts', sample.label, sample.source)),
     ...fence('js', 'fetch', fetchSample(request)),
   ]
 }
@@ -127,7 +132,9 @@ function webhookExamples(name, operation) {
     '',
     `if (event.type === '${name}') {`,
     '    // event.id names the event, event.delivery_id the delivery (webhook-id)',
-    '    // event.data is the subscription, event.detail the event\'s own',
+    name.startsWith('purchase.')
+      ? '    // event.data is the purchase; event.detail is empty'
+      : '    // event.data is the subscription, event.detail the event\'s own',
     '}',
   ].join('\n')
   return {

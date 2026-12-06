@@ -2,7 +2,7 @@
 $schema: https://holocron.so/frontmatter.json
 title: "List events"
 sidebarTitle: "List events"
-description: "Your project's subscription events of the last 30 days, newest first (within one millisecond, by sequence, highest first), each the very body its webhooks..."
+description: "Your project's subscription and purchase events of the last 30 days, newest first (within one millisecond, by sequence, highest first), each the very body..."
 api: "GET /v1/events"
 hideTitle: true
 gridGap: 36
@@ -132,7 +132,7 @@ const data = await response.json();
 
 <Endpoint id="listEvents">
 
-Your project's subscription events of the last 30 days, newest first (within one millisecond, by `sequence`, highest first), each the very body its webhooks carry: the same `id`, the same `data`, byte for byte once parsed. Read it to catch up on what an endpoint missed while it was down or turned off.
+Your project's subscription and purchase events of the last 30 days, newest first (within one millisecond, by `sequence`, highest first), each the very body its webhooks carry: the same `id`, the same `data`, byte for byte once parsed. Read it to catch up on what an endpoint missed while it was down or turned off.
 
 The 30 days are counted from each call. An event is served once Mesub has written its body, which it does at its first delivery or at the first read here, whichever comes first, and never changes after.
 
