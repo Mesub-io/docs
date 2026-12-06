@@ -49,7 +49,12 @@ const data = await response.json();
 {
     "transaction": "gAIBBg0Xq3ZkT9yLmR4vP7wJ8sN2aHcVbE5uYtKfDgQxWz1oMiCj6rA0lSnUhBdXe2GqFpYv7mNcTz4RwK8sLjH5AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQIDBAUGBwgJCgsM",
     "last_valid_block_height": "301245678",
-    "transaction_expires_at": "2026-01-01T00:00:33.000Z"
+    "transaction_expires_at": "2026-01-01T00:00:33.000Z",
+    "fee_paid_by": "wallet",
+    "deposit": {
+        "paid_by": "wallet",
+        "comes_back_to": "wallet"
+    }
 }
 ```
 ```json title="400" lines=false
@@ -122,5 +127,7 @@ const data = await response.json();
 Builds the transaction that cancels an `active`, `unpaid` or `stopped` subscription. The subscription's own wallet signs and sends it, then you [confirm](./confirm-cancel.mdx). Nothing changes until the confirmation.
 
 A subscription that is paid up keeps its access until the end of the period. A late or stopped one has none, and its missed period is never collected.
+
+When Mesub paid the subscription's Solana deposit, Mesub pays this transaction's network fee too, while it can (`fee_paid_by: "mesub"`), and the answer carries `signs_first: "wallet"`: the wallet signs it without sending it, and you [submit](./submit-cancel.mdx) it instead of confirming it.
 
 </Endpoint>
