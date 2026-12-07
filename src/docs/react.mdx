@@ -236,10 +236,17 @@ import { BuyButton } from '@mesub/react';
 
 It reads the offer from your server and words itself, such as "Buy for 199
 USDC". A click asks your server for a [checkout link](./checkout.mdx) for the
-signed-in customer and goes to the checkout page on mesub.io. Pass
-`onCheckout={(url) => ...}` to open it your way. An offer that cannot be
-bought now, stopped or past the paid purchases your tier allows, shows "Not
-available". `useBuy(offerId)` gives the same states for a button of your own.
+signed-in customer and opens the checkout page on mesub.io in a new tab, your
+page staying open behind it. When the browser blocks the new tab (a popup
+blocker, or the browser inside a wallet app), the checkout opens in this tab
+instead. `target="same-tab"` always leaves your page for it. Pass
+`onCheckout={(url) => ...}` to open it your way: it overrides both, and no
+tab is opened. An offer that cannot be bought now, stopped or past the paid
+purchases your tier allows, shows "Not available".
+
+`useBuy(offerId, { target, onCheckout })` gives the same states for a button
+of your own. Call its `buy()` straight from the click handler: a tab opened
+later is blocked by the browser.
 
 To show what the customer bought, turn on `purchases` in the provider:
 
