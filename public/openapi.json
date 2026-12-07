@@ -1756,6 +1756,21 @@
                 "code": "mint_transfer_hook",
                 "when": "The token runs its issuer's own program on every transfer, which Mesub does not support yet.",
                 "retryable": false
+              },
+              {
+                "code": "receiver_account_missing",
+                "when": "The wallet the offer pays has no account for its token, so it could take no payment. Open the account from the dashboard, its rent paid once, then try again.",
+                "retryable": false
+              },
+              {
+                "code": "receiver_account_frozen",
+                "when": "The wallet the offer pays has its account for the token frozen by the token's issuer.",
+                "retryable": false
+              },
+              {
+                "code": "receiver_account_confidential_only",
+                "when": "The wallet the offer pays takes confidential transfers only in that token.",
+                "retryable": false
               }
             ],
             "content": {
