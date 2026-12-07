@@ -139,6 +139,6 @@ const data = await response.json();
 
 <Endpoint id="activateOffer">
 
-Puts a stopped or archived offer on sale again. Every check a new offer runs runs again: your tier's cap on active offers, the token still payable, and the payout's token account. It keeps its payout address while that is your team wallet or a payee the wallet approved on a live plan, else it pays the team wallet. Purchases stay as they were. An offer that stops with its plans (`stops_with_plans`) needs a live plan in its access: turn `stops_with_plans` off with PATCH first, or add one. Turning it off alone does not put the offer on sale. Asked of an active offer, the same answer.
+Puts a stopped or archived offer on sale again. Every check a new offer runs runs again: your tier's cap on active offers, the token still payable, and the payout's token account. It keeps its payout address, which never changes: while that is no longer your team wallet nor a payee the wallet approves on a live plan, it is refused with `receiver_approval_required`. Create a new offer to pay another address. Purchases stay as they were. An offer that stops with its plans (`stops_with_plans`) needs a live plan in its access: turn `stops_with_plans` off with PATCH first, or add one. Turning it off alone does not put the offer on sale. Asked of an active offer, the same answer.
 
 </Endpoint>

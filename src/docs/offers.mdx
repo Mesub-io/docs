@@ -193,8 +193,11 @@ curl -X POST "https://api.mesub.io/v1/offers/cmg1x0off0001/activate" \
 ```
 
 It runs every check a new offer runs: your tier's limit on active offers, the
-token still payable, and the paid wallet's account for it. Purchases stay as
-they were. An offer that stops with its plans, in an access with no live
+token still payable, and the paid wallet's account for it. It keeps its
+payout address, which never changes: if that address is no longer the team
+wallet nor a payee the team wallet approves on a live plan, it is refused
+with `receiver_approval_required`, and a new offer pays the address you want.
+Purchases stay as they were. An offer that stops with its plans, in an access with no live
 plan, is refused with `offer_plans_stopped`: set `stops_with_plans` to false
 first, or add a live plan to its access. Setting it to false alone does not
 put the offer on sale: activate it after. In the dashboard, the offer's
