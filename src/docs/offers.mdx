@@ -67,7 +67,14 @@ Name the access it grants with one of two fields:
   project already uses that slug. Read it in the answer, under `access.slug`.
 
 The answer is the offer, `active` at once. Keep its `id`: checkout links and
-edits take it.
+edits take it. `available` says whether a buyer can pay it now: true while it
+is `active` and the project is under the paid purchases its
+[tier allows](./pricing.mdx#offers-and-purchases). Read it before you show a
+buy button.
+
+An offer can carry its own logo, which the checkout page shows before the
+project's. It is set in the dashboard, on the offer, and read in `logo_url`;
+the API does not take one.
 
 <Expandable title="See what create answers">
 
@@ -77,12 +84,17 @@ edits take it.
     "access": { "slug": "pro", "name": "Pro" },
     "name": "Pro lifetime",
     "description": null,
+    "logo_url": null,
     "status": "active",
+    "available": true,
     "token": "USDC",
+    "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+    "token_program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
     "chain": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
     "asset_id": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp/token:EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
     "decimals": 6,
     "amount": "200000000",
+    "amount_usd": "200",
     "access_kind": "lifetime",
     "access_days": null,
     "payout_address": "9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin",
@@ -125,6 +137,19 @@ as a payee of one of the project's live plans, or the offer is refused with
 with `team_wallet_required`, or `wallet_required` for a personal one.
 
 The address is set at creation and never changes: an edit cannot move it.
+
+The wallet that is paid needs an account for the offer's token before the
+offer goes on sale, as a plan's does. Without one, creating the offer, a plan's
+variants, or moving an active offer to another token is refused with
+`409 receiver_account_missing`, and with `receiver_account_frozen` or
+`receiver_account_confidential_only` when the account cannot take the
+payment. In the dashboard, **Create the account** opens it: one transaction
+the wallet signs, whose rent it pays once. Then put the offer on sale.
+
+If that account is closed or frozen while the offer sells, buyers are refused
+before anything is signed, and nothing is charged. The project's Owner and
+Admins get one email about it, and the dashboard marks the offer until a
+payment finds the account again.
 
 ## Change or take down an offer
 
@@ -198,6 +223,7 @@ The answer says where access comes from and until when: see
 | 404    | `offer_not_found`            | No offer of yours under that id                         |
 | 409    | `receiver_approval_required` | A payout address the team wallet never approved         |
 | 409    | `team_wallet_required`       | The organization has no team wallet yet                 |
+| 409    | `receiver_account_missing`   | The wallet paid has no account for the offer's token    |
 | 409    | `offer_archived`             | An archived offer changes no more                       |
 | 409    | `offer_terms_fixed`          | The access kind or days, once a purchase exists         |
 | 409    | `offer_access_fixed`         | `access` on an offer someone bought: merge instead      |

@@ -160,8 +160,9 @@ its own. A payment that lands after the close still pays the purchase.
 
 ## What the buyer sees and pays
 
-The page shows the offer, its price and token, what the buyer gets, and that
-it is paid on Solana. The buyer connects a Solana wallet, such as Phantom,
+The page shows your project's name and logo (the offer's own logo when it has
+one), the offer, its price and token, what the buyer gets, and that it is
+paid on Solana. The buyer connects a Solana wallet, such as Phantom,
 Solflare or Backpack, and approves one transaction. Their wallet signs it
 without sending it: Mesub checks it, then sends it.
 
@@ -221,7 +222,10 @@ token and your wallet, and marks the purchase `paid`. Then:
 - [`hasAccess`](./access.mdx#access-from-a-purchase) answers yes for the
   access the offer grants;
 - [`purchase.paid`](./webhooks.mdx#purchases) is sent to your endpoints;
-- the buyer gets a receipt by email, if you gave one.
+- the buyer gets a receipt by email, if the purchase carries an email;
+- the project's Owner and Admins get an email about the sale.
+
+Neither email can be turned off, as for subscriptions.
 
 A buyer who leaves the page is sent to your `cancel_url`, if you gave one.
 Nothing is paid, and the link still works.
