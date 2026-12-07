@@ -20,23 +20,23 @@ and for a buyer alike.
 - Slugs of plans and accesses share one namespace in a project: an access may
   wear the slug of a plan it holds, never another plan's.
 - Nobody chooses a slug, you included: Mesub derives it from a name.
-- Group two accesses, or take a plan out, on the **Accesses** page of the
-  dashboard.
+- Group two accesses, or take a plan or an offer out, on the **Accesses** page
+  of the dashboard.
 - Read them with [`GET /v1/accesses`](../reference/accesses/list.mdx) and
   [`GET /v1/accesses/:slug`](../reference/accesses/retrieve.mdx).
 
 ```json
 {
-    "slug": "pro",
-    "name": "Pro",
-    "aliases": ["pro-lifetime"],
-    "plans": [{ "slug": "pro", "status": "active" }],
-    "offers": [
-        { "id": "cmg1x0off0001", "name": "Pro 30 days", "status": "active" },
-        { "id": "cmg1x0off0002", "name": "Pro lifetime", "status": "active" }
-    ],
-    "created_at": "2026-01-01T00:00:00.000Z",
-    "updated_at": "2026-01-01T00:00:00.000Z"
+  "slug": "pro",
+  "name": "Pro",
+  "aliases": ["pro-lifetime"],
+  "plans": [{ "slug": "pro", "status": "active" }],
+  "offers": [
+    { "id": "cmg1x0off0001", "name": "Pro 30 days", "status": "active" },
+    { "id": "cmg1x0off0002", "name": "Pro lifetime", "status": "active" }
+  ],
+  "created_at": "2026-01-01T00:00:00.000Z",
+  "updated_at": "2026-01-01T00:00:00.000Z"
 }
 ```
 
@@ -92,7 +92,8 @@ one that is not on the ladder with `variant_not_on_ladder`.
 Variants live only in Mesub: the plan on chain does not change.
 
 To add a plan to an access you made for an offer, or take one out, see
-[group accesses](#group-accesses) below.
+[group accesses](#group-accesses) below. To take an offer out, see
+[take an offer out](#take-an-offer-out).
 
 ## Slugs nobody chooses
 
@@ -115,7 +116,7 @@ another. A merge has a direction:
   its slug becomes an **alias** of the kept one.
 - An alias still works everywhere a slug is read, and the kept access lists
   it in `aliases`: `hasAccess(customer,
-  'old-slug')` answers for the kept access, and so do `GET /v1/accesses/:slug`
+'old-slug')` answers for the kept access, and so do `GET /v1/accesses/:slug`
   and the `access` filter of `GET /v1/purchases`. Code that checks the old
   slug keeps working.
 - Whoever held either access holds both from then on: every subscriber of a
@@ -142,9 +143,34 @@ keep the access they bought, since its offers stay; they lose the plan's slug,
 which answers for the plan alone again. Before you confirm, the dashboard
 shows how many subscribers and buyers lose what.
 
+## Take an offer out
+
+An offer can leave its access too, in the dashboard: press **Take out** on its
+row, or drag it out of the access onto the empty space of the page. Each offer
+taken out gets an access of its own, never one shared with another offer it
+left with: merge them again if you want them together.
+
+- **An offer a merge brought** takes back the slug it came with, which stops
+  being an alias. Its buyers keep that slug, the one they paid for, and lose
+  only what the merge gave them. Whoever else holds the access it leaves loses
+  that slug, which they had only through the merge.
+- **An offer born in its access** leaves for a new access named after it, under
+  a slug Mesub derives from its name (`starter-3-day-pass`, or
+  `starter-3-day-pass-2` when that one is taken), but only while nobody bought
+  it. Once someone paid for it, or a payment of it is on its way, it stays.
+- The slug an offer came with can go back to one item only. When a plan of
+  that access wears it, or another offer that came with it was bought too, an
+  offer nobody bought leaves under a new slug, and one somebody bought stays:
+  taken out, its buyers would lose the slug they paid for.
+- An offer that is all its access holds has nothing to leave.
+
+The offer's status, terms and buyers stay as they are. "Stops with its plans"
+stays set, and does nothing while its new access holds no plan. Before you
+confirm, the dashboard shows where the offer goes and who keeps and loses what.
+
 ## Changes an agent prepares
 
-A connected agent can prepare a merge, a take out or a rename, never apply
+A connected agent can prepare a merge, a plan's take out or a rename, never apply
 it: see [the MCP server](./mcp.mdx). The change waits on the **Accesses**
 page, with the same preview, until the Owner or an Admin applies or dismisses
 it. It is checked again against the rules when you open it and when you
