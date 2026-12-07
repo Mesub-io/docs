@@ -363,6 +363,7 @@ Each one is thrown as a `MesubError`. `apiCode` says which:
 | `create`                          | `approval_too_low`       | The wallet caps its approval: it raises it |
 | `create`                          | `plan_not_found`         | Fix the slug                               |
 | `create`                          | `plan_ended`             | The plan is past its end date              |
+| `create`, `transaction`, `submit` | `lifetime_access_held`   | The customer bought lifetime access to it  |
 | `submit`                          | `terms_expired`          | Create again and sign the fresh terms      |
 | `submit`                          | `terms_changed`          | The plan changed since. Create again       |
 | `submit`                          | `transaction_expired`    | Ask for a new transaction and sign it      |

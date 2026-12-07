@@ -2,7 +2,7 @@
 $schema: https://holocron.so/frontmatter.json
 title: "Sell lifetime access or a pass, paid once"
 sidebarTitle: Sell access once
-description: "Create an offer: lifetime access or a pass of so many days, paid once in SOL, USDC, USDT or PYUSD, straight to your wallet. Then gate it with hasAccess."
+description: "Create an offer: lifetime access or a pass of so many days, paid once in SOL, USDC or any Solana token, straight to your wallet. Then gate it with hasAccess."
 icon: "lucide:ticket"
 ---
 
@@ -18,11 +18,18 @@ offers, so one check covers subscribers and buyers.
 ## In short
 
 1. Create the offer, in the dashboard under **Sales**, or with
-   `POST /v1/offers`.
+   `POST /v1/offers`: [lifetime access](#sell-lifetime-access) or
+   [a pass](#sell-a-pass). The wallet paid needs an account for its token
+   first: see [where the money goes](#where-the-money-goes).
 2. Send each customer to a [checkout link](./checkout.mdx) made for them.
-3. Gate with `hasAccess(customer, 'pro')`, as for a plan.
+3. Gate with `hasAccess(customer, 'pro')`, as for a plan, and read
+   [`source`](./access.mdx#access-from-a-purchase) to show what grants it.
 4. Listen to [`purchase.paid`](./webhooks.mdx#purchases) if you want to react
    to a sale.
+
+To sell under a plan's slug, or group offers and plans, see
+[plans and offers in one access](./accesses.mdx). What each tier holds and the
+fee a buyer pays are in [limits and fees](./pricing.mdx#offers-and-purchases).
 
 ## Lifetime or a pass
 
@@ -149,7 +156,7 @@ the wallet signs, whose rent it pays once. Then put the offer on sale.
 If that account is closed or frozen while the offer sells, buyers are refused
 before anything is signed, and nothing is charged. The project's Owner and
 Admins get one email about it, and the dashboard marks the offer until a
-payment finds the account again.
+buyer's checkout finds the account able to take the payment again.
 
 ## Change or take down an offer
 
@@ -197,9 +204,9 @@ token still payable, and the paid wallet's account for it. It keeps its
 payout address, which never changes: if that address is no longer the team
 wallet nor a payee the team wallet approves on a live plan, it is refused
 with `receiver_approval_required`, and a new offer pays the address you want.
-Purchases stay as they were. An offer that stops with its plans, in an access with no live
-plan, is refused with `offer_plans_stopped`: set `stops_with_plans` to false
-first, or add a live plan to its access. Setting it to false alone does not
+Purchases stay as they were. An offer that stops with its plans, in an
+access whose plans have all stopped, is refused with `offer_plans_stopped`:
+set `stops_with_plans` to false first, or add a live plan to its access. Setting it to false alone does not
 put the offer on sale: activate it after. In the dashboard, the offer's
 **Put on sale again** does the same.
 
@@ -240,9 +247,11 @@ The answer says where access comes from and until when: see
 | 403    | `offer_cap_reached`          | The project holds all the active offers its tier allows |
 | 404    | `access_not_found`           | No access of yours under that slug                      |
 | 404    | `offer_not_found`            | No offer of yours under that id                         |
+| 409    | `wallet_required`            | A personal organization with no wallet yet              |
 | 409    | `receiver_approval_required` | A payout address the team wallet never approved         |
 | 409    | `team_wallet_required`       | The organization has no team wallet yet                 |
 | 409    | `receiver_account_missing`   | The wallet paid has no account for the offer's token    |
+| 409    | `receiver_account_frozen`    | That account is frozen by the token's issuer            |
 | 409    | `offer_archived`             | An archived offer changes no more                       |
 | 409    | `offer_terms_fixed`          | The access kind or days, once a purchase exists         |
 | 409    | `offer_access_fixed`         | `access` on an offer someone bought: merge instead      |

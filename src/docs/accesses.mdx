@@ -13,9 +13,10 @@ and for a buyer alike.
 
 ## In short
 
-- An access has a slug, a name, the plans that grant it and the offers that
-  grant it.
-- A plan belongs to one access at most. An offer always belongs to one.
+- An access has a slug, a name, its aliases, the plans that grant it and the
+  offers that grant it.
+- Every plan belongs to one access from its creation, which wears the plan's
+  slug. An offer always belongs to one.
 - Slugs of plans and accesses share one namespace in a project: an access may
   wear the slug of a plan it holds, never another plan's.
 - Nobody chooses a slug, you included: Mesub derives it from a name.
@@ -28,6 +29,7 @@ and for a buyer alike.
 {
     "slug": "pro",
     "name": "Pro",
+    "aliases": ["pro-lifetime"],
     "plans": [{ "slug": "pro", "status": "active" }],
     "offers": [
         { "id": "cmg1x0off0001", "name": "Pro 30 days", "status": "active" },
@@ -78,8 +80,7 @@ curl -X POST "https://api.mesub.io/v1/plans/pro/offers" \
 ```
 
 The variants are created all together or not at all. They join the plan's
-access; a plan with none gets one, named after the plan and wearing its slug,
-so `pro` keeps naming the same thing. Each variant counts as one offer under
+access, so `pro` answers for them too. Each variant counts as one offer under
 your [tier's limit](./pricing.mdx#offers-and-purchases): on Free, a plan can
 be declined into one variant only.
 
@@ -112,7 +113,8 @@ another. A merge has a direction:
 - The access you merge **into** is kept, with its slug and its name.
 - The other leaves the list. Its plans and offers move to the kept access, and
   its slug becomes an **alias** of the kept one.
-- An alias still works everywhere a slug is read: `hasAccess(customer,
+- An alias still works everywhere a slug is read, and the kept access lists
+  it in `aliases`: `hasAccess(customer,
   'old-slug')` answers for the kept access, and so do `GET /v1/accesses/:slug`
   and the `access` filter of `GET /v1/purchases`. Code that checks the old
   slug keeps working.
@@ -180,7 +182,7 @@ later of the two dates, and `hasAccess` says where it comes from: see
 Mesub never charges twice for the same thing:
 
 - A customer who bought lifetime access cannot subscribe to a plan of that
-  access: the subscription is refused.
+  access: the subscription is refused with `lifetime_access_held`.
 - A subscriber who buys lifetime access keeps their subscription. Mesub never
   cancels it for them: the customer cancels it from their wallet, as any
   subscription.

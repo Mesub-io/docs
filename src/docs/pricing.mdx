@@ -99,13 +99,14 @@ The checkout shows it before the buyer approves. See [checkout links](./checkout
 
 Limits are per API key, per route, per minute.
 
-| Calls                                                     | Limit          |
-| --------------------------------------------------------- | -------------- |
-| Reads: access, plans, subscriptions, project, events      | 1,000 a minute |
-| Reads: offers, accesses, a plan's variants                | 1,000 a minute |
-| Writes: subscribe, transaction, submit, retry             | 60 a minute    |
-| Writes: cancel, resume, close, their confirms and submits | 60 a minute    |
-| Writes: create, edit and archive an offer, variants       | 60 a minute    |
+| Calls                                                      | Limit          |
+| ---------------------------------------------------------- | -------------- |
+| Reads: access, plans, subscriptions, project, events       | 1,000 a minute |
+| Reads: offers, accesses, purchases, a plan's variants      | 1,000 a minute |
+| Writes: subscribe, transaction, submit, retry              | 60 a minute    |
+| Writes: cancel, resume, close, their confirms and submits  | 60 a minute    |
+| Writes: create, edit, archive, activate an offer, variants | 60 a minute    |
+| Writes: checkout links                                     | 60 a minute    |
 
 Requests with no key, or a wrong one, are counted by IP address: 120 a minute.
 

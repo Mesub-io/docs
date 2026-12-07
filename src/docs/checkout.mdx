@@ -175,11 +175,11 @@ without sending it: Mesub checks it, then sends it.
 Mesub pays the Solana network fee of the transaction, and the buyer pays it
 back in the same transaction:
 
-| Paid in             | The buyer pays back                        |
-| ------------------- | ------------------------------------------ |
-| USDC, USDT or PYUSD | **0.01 of the token**, in it               |
-| SOL                 | The network's own fee, in SOL              |
-| Any other token     | The network's own fee, in SOL, beside it   |
+| Paid in             | The buyer pays back                      |
+| ------------------- | ---------------------------------------- |
+| USDC, USDT or PYUSD | **0.01 of the token**, in it             |
+| SOL                 | The network's own fee, in SOL            |
+| Any other token     | The network's own fee, in SOL, beside it |
 
 So on a purchase in USDC, USDT or PYUSD the buyer needs **no SOL**. In any
 other token, the wallet needs a little SOL beside the token. The page shows
@@ -266,13 +266,13 @@ Keep a default branch: Mesub may add a status.
 
 </Expandable>
 
-| Field                | What it says                                                           |
-| -------------------- | ---------------------------------------------------------------------- |
-| `slug`               | The access it grants: what `hasAccess` answers for                     |
-| `amount`             | The price, in the token's smallest unit                                |
-| `amount_to_merchant` | What your wallet received. Null until paid                             |
-| `wallet`             | The wallet that paid. Null until paid                                  |
-| `tx_id`              | The transaction that paid it. Null until paid                          |
+| Field                | What it says                                                                                                        |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `slug`               | The access it grants: what `hasAccess` answers for                                                                  |
+| `amount`             | The price, in the token's smallest unit                                                                             |
+| `amount_to_merchant` | What your wallet received. Null until paid                                                                          |
+| `wallet`             | The wallet that paid. Null until paid                                                                               |
+| `tx_id`              | The transaction that paid it. Null until paid                                                                       |
 | `access_until`       | When a pass bought by it ends, stacked after the customer's earlier passes. Null on lifetime access, and until paid |
 
 ## Read purchases
@@ -331,4 +331,21 @@ The dollar value of a sale is fixed when it is paid, and never changes after,
 whatever the token does. It is null on a purchase not paid, and on one paid
 in a token Mesub knew no price for at the time.
 
-The [reference](../reference/purchases/list.mdx) has every parameter and code.
+## Errors
+
+What `POST /v1/offers/:id/checkouts` refuses:
+
+| Status | `code`                  | When                                                        |
+| ------ | ----------------------- | ----------------------------------------------------------- |
+| 400    | `customer_required`     | Neither `external_id` nor `email`                           |
+| 400    | `invalid_request`       | A field malformed, a return address refused, or one unknown |
+| 404    | `offer_not_found`       | No offer of yours under that id                             |
+| 409    | `offer_archived`        | The offer is archived                                       |
+| 409    | `offer_stopped`         | The offer stopped with the plans of its access              |
+| 409    | `offer_already_paid`    | The customer already paid this lifetime offer               |
+| 409    | `lifetime_already_held` | The customer holds lifetime access to what it grants        |
+| 409    | `purchase_cap_reached`  | The project took the paid purchases its tier allows         |
+
+The [reference](../reference/offers/checkout.mdx) has every field and code of
+a link, and [read purchases](../reference/purchases/list.mdx) every parameter
+of the list.

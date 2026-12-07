@@ -173,6 +173,7 @@ const answer = await mesub.access({ external_id: user.id }, 'pro');
     "plan": "pro",
     "subscription_id": "cmg1x0abc0001",
     "access": true,
+    "source": "subscription",
     "status": "active",
     "paused": false,
     "end_reason": null,
@@ -241,7 +242,8 @@ Mesub may add a status later, so keep a default branch. Asked with
 [Read an attempt](./manage.mdx#read-an-attempt) explains their `outcome` and
 `reason`.
 
-Without a plan, `accessList` answers every plan the customer has anything on:
+Without a plan, `accessList` answers every plan and every access the customer
+has anything on:
 
 ```ts
 const { plans } = await mesub.accessList({ external_id: user.id });
@@ -333,7 +335,7 @@ not be answered.
 | 400    | `unsupported_version`                       | `Mesub-Version` names a version Mesub does not serve                  |
 | 401    | `missing_api_key`                           | No API key was sent                                                   |
 | 401    | `invalid_api_key`                           | An API key Mesub never issued, or one rotated since                   |
-| 404    | `plan_not_found`                            | No plan of yours under that slug                                      |
+| 404    | `plan_not_found`                            | No plan, access or alias of yours under that slug                     |
 | 429    | `rate_limited`                              | More than 1,000 access calls a minute on one API key                  |
 | 5xx    | `internal_error` (500), `unavailable` (503) | Mesub failed, or cannot answer right now                              |
 

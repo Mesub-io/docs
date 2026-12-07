@@ -51,7 +51,9 @@ more.
 | Calls                                                                              | Limit          |
 | ---------------------------------------------------------------------------------- | -------------- |
 | Reads: `/v1/access`, `/v1/plans`, `/v1/subscriptions`, `/v1/project`, `/v1/events` | 1,000 a minute |
+| Reads: `/v1/offers`, `/v1/accesses`, `/v1/purchases`, a plan's variants            | 1,000 a minute |
 | Writes: create, transaction, submit, retry, cancel, resume, close, their confirms  | 60 a minute    |
+| Writes: an offer's create, edit, archive, activate and checkout links, variants    | 60 a minute    |
 
 Requests with no key, or with a wrong one, are counted by IP address instead:
 120 a minute.
