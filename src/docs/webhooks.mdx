@@ -2,7 +2,7 @@
 $schema: https://holocron.so/frontmatter.json
 title: "Handle Mesub webhooks on your server"
 sidebarTitle: Webhooks
-description: "Register an endpoint, verify each delivery with its signing secret, and react to renewals, missed payments and cancellations."
+description: "Register an endpoint, verify each delivery with its signing secret, and react to renewals, missed payments, cancellations and one-time purchases."
 icon: "lucide:webhook"
 ---
 
@@ -21,7 +21,8 @@ itself calls no server, and records nothing when a payment fails.
 - Apply a subscription's events in `sequence` order: they can arrive out of
   order.
 - Drive access from `subscription.access_granted` and
-  `subscription.access_revoked`.
+  `subscription.access_revoked`. If you sell once too, ask `hasAccess` again
+  before cutting access: a buyer keeps it.
 - Answer 2xx. Otherwise Mesub retries for about three days, then
   disables the endpoint.
 
@@ -232,6 +233,7 @@ A handler running on your machine needs a public URL. A tunnel such as
 | `subscription.unpaused`         | A parked seat is back                                   |
 | `subscription.access_granted`   | Access started, and was off just before                 |
 | `subscription.access_revoked`   | Access ended, and was on just before                    |
+| `purchase.paid`                 | A one-time purchase was paid                            |
 | `test`                          | Sent by hand, from the dashboard or a connected agent   |
 
 Mesub may add a type later: keep a default branch. The reference has
@@ -241,8 +243,8 @@ Mesub may add a type later: keep a default branch. The reference has
 
 Every event has the same shape: its `id`, its `type`, when Mesub wrote it
 (`created_at`), its `sequence` among the subscription's events, `data`, the
-subscription as `subscriptions.retrieve` answers it, and `detail`, which is the
-event's own. `event.id` is the same in every delivery of the event: apply each
+subscription as `subscriptions.retrieve` answers it, or the purchase on a
+[purchase event](#purchases), and `detail`, which is the event's own. `event.id` is the same in every delivery of the event: apply each
 event once by it. It is an opaque string, sometimes a UUID: store it as it
 comes, and don't parse it. The SDK gives the delivery's own id, the `webhook-id` header,
 as `event.delivery_id`.
@@ -399,6 +401,37 @@ Mesub's when access changed, rather than missed by the customer: see
 `detail.access_until` is the date access ended, null when it ended with no date
 of its own, such as a stop. Both may be absent on older events.
 
+### When you also sell once
+
+The access events speak for one subscription, never for a purchase. A
+customer who also bought a lifetime access or a pass of the same access keeps
+that access when their subscription ends: `subscription.access_revoked` still
+comes, with `data.access` false.
+
+So if you sell [offers](./offers.mdx) too, read `detail.still_has_access`
+before cutting anyone off. It is true when a paid purchase of the same access,
+an alias's included, still grants it at `detail.changed_at`: a lifetime, or a
+pass not ended then. `detail.source` then says what grants it, `purchase`, and
+is null otherwise. Mesub matches the purchase on `data.external_id`, else
+`data.email`, never on the wallet.
+
+```ts
+case 'subscription.access_revoked': {
+    if (event.detail.still_has_access === true) break; // a purchase keeps it
+    if (event.detail.still_has_access === undefined) {
+        // An event written before the field: ask now.
+        const { external_id } = event.data;
+        if (external_id !== null && (await mesub.hasAccess({ external_id }, 'pro'))) break;
+    }
+    await revokeAccess(event.data.id);
+    break;
+}
+```
+
+A pass that keeps the access ends later with no event of its own: check
+`hasAccess` for the slug your code gates on, the access's, when you need the
+answer now. Keep a default branch on `source`: Mesub may add a value.
+
 ## The first payment
 
 `subscription.created` carries `detail.first_payment`, what the subscriber's
@@ -504,6 +537,77 @@ Free, `retry_deadline` is the plan's end when that comes before the deadline.
 subscription that was still `active` or `unpaid`. Access has stopped at the
 end itself: an event delivered in between can carry `status: "active"` with
 `access: false`.
+
+## Purchases
+
+A one-time [offer](./offers.mdx) sends one event: `purchase.paid`, once per
+purchase, when its transaction is final with the exact amount and your wallet
+has received `data.amount_to_merchant`.
+
+A purchase left unpaid and closed by Mesub sends nothing. Its `data` is the
+purchase, as [checkout links](./checkout.mdx#a-purchase) describes it, and its
+`detail` is empty. It carries no `sequence`: it is sent once per purchase, so
+drop a repeat by `event.id` and that is all.
+
+```ts
+switch (event.type) {
+    case 'purchase.paid': {
+        const purchase = event.data;
+        // purchase.external_id bought purchase.slug:
+        // for good, or until purchase.access_until on a pass,
+        // which runs after the customer's earlier passes of the access
+        await recordSale(purchase.id, purchase.amount_to_merchant);
+        break;
+    }
+}
+```
+
+`hasAccess` already answers yes once a purchase is paid: you need the event
+only to react to a sale, such as a welcome mail or your own books.
+
+<Expandable title="See a full purchase.paid event">
+
+```json
+{
+    "id": "evt_cmg1x0evt0002",
+    "object": "event",
+    "type": "purchase.paid",
+    "created_at": "2026-01-15T00:00:00.000Z",
+    "network": "mainnet-beta",
+    "api_version": "2026-10-02",
+    "data": {
+        "id": "cmg1x0pur0001",
+        "status": "paid",
+        "offer_id": "cmg1x0off0001",
+        "slug": "pro",
+        "external_id": "user_42",
+        "email": "ada@example.com",
+        "wallet": "9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin",
+        "chain": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+        "asset": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp/token:EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+        "decimals": 6,
+        "amount": "200000000",
+        "amount_to_merchant": "200000000",
+        "tx_id": "5VERv8NMvzbJMEkV8xnrLkEaWRtSz9CosKDYjCJjBRnbJLgp8uirBgmQpjKhoR4tjF3ZpRzrFmBV6UjKdiSZkQUW",
+        "access_kind": "lifetime",
+        "access_until": null,
+        "paid_at": "2026-01-15T00:00:00.000Z",
+        "created_at": "2026-01-14T23:58:00.000Z"
+    },
+    "detail": {}
+}
+```
+
+</Expandable>
+
+An endpoint receives only the events it picked. To receive sales:
+
+1. In the dashboard, under **Developers** then **Webhooks**, tick `purchase.paid` on an endpoint,
+   or create one with it.
+2. Verify each delivery as for any event, with
+   [the handler above](#create-a-handler).
+3. Drop a repeat by `event.id`, then record the sale.
+4. Gate on `hasAccess`, not on the event: it already counts the purchase.
 
 ## Delivery behavior
 

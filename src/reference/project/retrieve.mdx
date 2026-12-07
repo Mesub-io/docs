@@ -2,7 +2,7 @@
 $schema: https://holocron.so/frontmatter.json
 title: "Retrieve the project"
 sidebarTitle: "Retrieve the project"
-description: "The id of the project the API key belongs to. The quickest way to check that a key works. mesub.project() in @mesub/node from 0.1.6."
+description: "The project the API key belongs to: its id, name and logo. The quickest way to check that a key works. mesub.project() in @mesub/node from 0.1.6."
 api: "GET /v1/project"
 hideTitle: true
 gridGap: 36
@@ -38,7 +38,9 @@ const data = await response.json();
 
 ```json title="200" lines=false
 {
-    "id": "cmufsl77w001ag2s6pp1ngf9p"
+    "id": "cmufsl77w001ag2s6pp1ngf9p",
+    "name": "Fraise",
+    "logo_url": "https://cdn.mesub.io/logos/3f9c2a7e5b1d4c68.webp"
 }
 ```
 ```json title="400" lines=false
@@ -78,6 +80,6 @@ const data = await response.json();
 
 <Endpoint id="retrieveProject">
 
-The id of the project the API key belongs to. The quickest way to check that a key works. `mesub.project()` in @mesub/node from 0.1.6.
+The project the API key belongs to: its id, name and logo. The quickest way to check that a key works. `mesub.project()` in @mesub/node from 0.1.6.
 
 </Endpoint>

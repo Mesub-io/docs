@@ -1,7 +1,7 @@
 {
   "repo": "Mesub-io/backend",
   "file": "openapi/v1.json",
-  "commit": "06f031c4d8569d0e6e25443a0a9c3be5ce439875",
-  "committed_at": "2026-11-11T15:11:58Z",
-  "sha256": "f504ed83b5f82dd1d06caf76176c2b102e594fc697bfa514c829454cbebae13f"
+  "commit": "3b5a9e9f04bf6e593209cf0cd85105f1a58e6750",
+  "committed_at": "2026-12-07T04:51:37+01:00",
+  "sha256": "1f3bf97493e6543483e52a647b3f826751e496be46cdad7a9fd6c85c4c103535"
 }

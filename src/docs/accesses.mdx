@@ -1,0 +1,235 @@
+---
+$schema: https://holocron.so/frontmatter.json
+title: "Group plans and offers in one access"
+sidebarTitle: Plans and offers in one access
+description: "One slug for a subscription and for one-time offers: decline a plan into passes and lifetime access, and check them all with a single hasAccess call."
+icon: "lucide:layers"
+---
+
+An **access** is what a customer gets under one slug, such as `pro`. It can be
+granted by plans, charged every period, and by offers, paid once. Your code
+never asks which: `hasAccess(customer, 'pro')` answers yes for a subscriber
+and for a buyer alike.
+
+## In short
+
+- An access has a slug, a name, its aliases, the plans that grant it and the
+  offers that grant it.
+- Every plan belongs to one access from its creation, which wears the plan's
+  slug. An offer always belongs to one.
+- Slugs of plans and accesses share one namespace in a project: an access may
+  wear the slug of a plan it holds, never another plan's.
+- Nobody chooses a slug, you included: Mesub derives it from a name.
+- Group two accesses, or take a plan or an offer out, on the **Accesses** page
+  of the dashboard.
+- Read them with [`GET /v1/accesses`](../reference/accesses/list.mdx) and
+  [`GET /v1/accesses/:slug`](../reference/accesses/retrieve.mdx).
+
+```json
+{
+  "slug": "pro",
+  "name": "Pro",
+  "aliases": ["pro-lifetime"],
+  "plans": [{ "slug": "pro", "status": "active" }],
+  "offers": [
+    { "id": "cmg1x0off0001", "name": "Pro 30 days", "status": "active" },
+    { "id": "cmg1x0off0002", "name": "Pro lifetime", "status": "active" }
+  ],
+  "created_at": "2026-01-01T00:00:00.000Z",
+  "updated_at": "2026-01-01T00:00:00.000Z"
+}
+```
+
+## Decline a plan into offers
+
+A plan can be sold once as well, under its own slug: a pass of its period, a
+longer pass, and lifetime access. Mesub proposes the variants from the plan's
+period:
+
+| Plan period      | Variants proposed                   |
+| ---------------- | ----------------------------------- |
+| 1 day            | 1 day pass, 7 day pass, lifetime    |
+| 7 days           | 7 day pass, 30 day pass, lifetime   |
+| 30 days          | 30 day pass, 365 day pass, lifetime |
+| 365 days         | 365 day pass, lifetime              |
+| Other whole days | A pass of one period, lifetime      |
+| Not whole days   | Lifetime                            |
+
+A pass comes priced at the plan's price times the whole periods it holds: 4
+weeks for 30 days, 12 months for a year. A 10 USDC plan every 30 days proposes
+a 30 day pass at 10 USDC and a 365 day pass at 120 USDC. Change any price you
+like. Mesub never prices lifetime access: you do.
+
+In the dashboard, open the plan and tick the variants you want: none is
+ticked by default. From your server, read the ladder, then create what you
+picked:
+
+```bash
+curl "https://api.mesub.io/v1/plans/pro/offer-variants" \
+  -H "Authorization: Bearer $MESUB_API_KEY"
+
+curl -X POST "https://api.mesub.io/v1/plans/pro/offers" \
+  -H "Authorization: Bearer $MESUB_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "variants": [
+      { "access_kind": "pass", "access_days": 30, "amount": "10000000" },
+      { "access_kind": "lifetime", "amount": "200000000" }
+    ]
+  }'
+```
+
+The variants are created all together or not at all. They join the plan's
+access, so `pro` answers for them too. Each variant counts as one offer under
+your [tier's limit](./pricing.mdx#offers-and-purchases): on Free, a plan can
+be declined into one variant only.
+
+A variant left without a `token` takes the plan's. `name` defaults to the
+plan's name and the length, such as `Pro 30 days` or `Pro 1 year`. A rung
+already sold by a live offer of the access is refused with `variant_taken`,
+one that is not on the ladder with `variant_not_on_ladder`.
+
+Variants live only in Mesub: the plan on chain does not change.
+
+To add a plan to an access you made for an offer, or take one out, see
+[group accesses](#group-accesses) below. To take an offer out, see
+[take an offer out](#take-an-offer-out).
+
+## Slugs nobody chooses
+
+A plan's own access wears the plan's slug. Any other access gets a slug Mesub
+derives from its name: `premium` for an access named "Premium", or
+`premium-2` when the project already uses `premium` for a plan or an access.
+Neither you nor Mesub's agents can set one. Renaming an access changes its
+name, never its slug, so the slug your code checks never moves under it.
+
+Read the slug an access got in the answer that made it, or with
+`GET /v1/accesses`.
+
+## Group accesses
+
+Grouping is done in the dashboard: open **Accesses** and merge one access into
+another. A merge has a direction:
+
+- The access you merge **into** is kept, with its slug and its name.
+- The other leaves the list. Its plans and offers move to the kept access, and
+  its slug becomes an **alias** of the kept one.
+- An alias still works everywhere a slug is read, and the kept access lists
+  it in `aliases`: `hasAccess(customer,
+'old-slug')` answers for the kept access, and so do `GET /v1/accesses/:slug`
+  and the `access` filter of `GET /v1/purchases`. Code that checks the old
+  slug keeps working.
+- Whoever held either access holds both from then on: every subscriber of a
+  plan that moved in answers to the kept slug at once, and so does every
+  buyer.
+
+Before it merges, the dashboard shows what the merge moves: the slugs that
+will answer for the kept access as aliases, and on each side how many
+subscribers and buyers hold it and the slugs they gain. Nothing moves until
+you confirm.
+
+To keep a plan's slug, keep the plan's access and merge the other into it. For
+a `pro` plan and a lifetime sold under an access of its own, merge the
+lifetime's access into `pro`.
+
+## Take a plan out
+
+A plan can be taken out of an access again, in the dashboard, unless the
+access wears its slug: that plan stays.
+
+A plan that came in with a merge does not leave alone: it takes out everything
+that came in with it, below. A plan whose slug is no alias of the access gets
+an access of its own, under its own slug. Its subscribers keep that slug and
+lose only what the grouping gave them.
+
+## Take an offer out
+
+An offer can leave its access too, in the dashboard: press **Take out**, or
+drag it out of the access onto the empty space of the page.
+
+### What came in together leaves together
+
+Plans and offers that came into an access with the same slug are linked: the
+plan that wears that slug and every offer born in that former access, bought or
+not. The dashboard shows them together under the slug they came with. Taking
+out any one of them, a plan or an offer, takes out the whole group:
+
+- The group gets its former access back, under its slug, which stops being an
+  alias.
+- Its subscribers and buyers keep that slug and lose only what the merge gave
+  them.
+- Whoever stays in the access loses that slug, which they had only through the
+  merge.
+
+Before you confirm, the dashboard lists every plan and offer that leaves, and
+who keeps and loses what. When an access was merged several times, each slug it
+took in is its own group and leaves on its own.
+
+### What stays
+
+- The access's own plans and offers, the ones born in it, never leave with a
+  group.
+- An offer born in the access can leave alone, for a new access named after it
+  under a slug Mesub derives from its name (`starter-3-day-pass`, or
+  `starter-3-day-pass-2` when that one is taken), but only while nobody bought
+  it. Once someone paid for it, or a payment of it is on its way, it stays.
+- The plan whose slug the access wears never leaves.
+- Nothing leaves that would leave the access empty.
+
+An offer's status, terms and buyers stay as they are when it leaves. "Stops
+with its plans" stays set, and does nothing while its new access holds no plan.
+
+## Changes an agent prepares
+
+A connected agent can prepare a merge, a plan's take out or a rename, never apply
+it: see [the MCP server](./mcp.mdx). The change waits on the **Accesses**
+page, with the same preview, until the Owner or an Admin applies or dismisses
+it. It is checked again against the rules when you open it and when you
+apply it. If the accesses moved since and it no longer applies, it turns
+stale, with a reason in words and a code:
+
+| Code               | Why it no longer applies                                                    |
+| ------------------ | --------------------------------------------------------------------------- |
+| `merged_elsewhere` | The access, or the one to merge in, was merged into another since           |
+| `plan_gone`        | The plan to take out is no longer in the access                             |
+| `slug_given`       | The access wears the plan's slug: the plan stays in it                      |
+| `slug_taken`       | The slug the plan would take back is taken by another access, plan or alias |
+| `other`            | Another rule refuses it: read the reason                                    |
+
+A stale change does nothing. Prepare it again from the accesses as they
+stand, or make the change yourself. Mesub may add a code: keep a default
+branch.
+
+## When the plans stop
+
+Each offer has `stops_with_plans`, true by default: when the last live plan of
+its access stops, the offer stops selling too and turns `stopped`. Paid
+purchases keep their access. Set it to false, at creation or with
+`PATCH /v1/offers/:id`, to keep selling after the plans end.
+
+A plan's end date ends its subscriptions, never what was bought: a lifetime
+buyer keeps access after the plan's end, and a pass runs all its days.
+
+## A subscriber and a buyer
+
+Both answer to the same slug. When a customer has both, access runs to the
+later of the two dates, and `hasAccess` says where it comes from: see
+[access from a purchase](./access.mdx#access-from-a-purchase).
+
+Mesub never charges twice for the same thing:
+
+- A customer who bought lifetime access cannot subscribe to a plan of that
+  access: the subscription is refused with `lifetime_access_held`.
+- A subscriber who buys lifetime access keeps their subscription. Mesub never
+  cancels it for them: the customer cancels it from their wallet, as any
+  subscription.
+- A customer who already paid a lifetime offer cannot pay it again. A pass
+  can be bought again: it starts where the customer's running pass of the
+  access ends.
+- A customer who holds lifetime access, through any offer of the access,
+  cannot buy a pass or another lifetime of it: the link is refused with
+  `lifetime_already_held`.
+
+When a subscription ends while a purchase still grants the access,
+[`subscription.access_revoked`](./webhooks.mdx#when-you-also-sell-once) says
+so in `detail.still_has_access`.

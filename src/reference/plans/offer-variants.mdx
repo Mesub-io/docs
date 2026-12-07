@@ -1,0 +1,128 @@
+---
+$schema: https://holocron.so/frontmatter.json
+title: "Retrieve a plan's offer variants"
+sidebarTitle: "Retrieve a plan's offer variants"
+description: "The one-time offers a plan may be declined into, by its period: a 1 day plan offers a 1 day pass, a 7 day pass and a lifetime; 7 days, passes of 7 and 30..."
+api: "GET /v1/plans/{slug}/offer-variants"
+hideTitle: true
+gridGap: 36
+---
+
+import { Endpoint } from '../../components/api/endpoint'
+
+<Aside full>
+
+<RequestExample>
+
+```bash title="cURL" lines=false
+curl "https://api.mesub.io/v1/plans/pro/offer-variants" \
+  -H "Authorization: Bearer $MESUB_API_KEY"
+```
+```ts title="@mesub/node" lines=false
+import { Mesub } from '@mesub/node';
+
+const mesub = new Mesub(); // reads MESUB_API_KEY
+
+const ladder = await mesub.plans.offerVariants('pro');
+```
+```js title="fetch" lines=false
+const response = await fetch('https://api.mesub.io/v1/plans/pro/offer-variants', {
+    headers: {
+        Authorization: `Bearer ${process.env.MESUB_API_KEY}`,
+    },
+});
+
+if (!response.ok) {
+    const { code, retryable } = await response.json();
+    // branch on `code`
+}
+const data = await response.json();
+```
+
+</RequestExample>
+
+<ResponseExample>
+
+```json title="200" lines=false
+{
+    "plan": "pro",
+    "period_hours": 720,
+    "access": null,
+    "token": "USDC",
+    "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+    "decimals": 6,
+    "variants": [
+        {
+            "access_kind": "pass",
+            "access_days": 30,
+            "name": "Pro 30 days",
+            "amount": "10000000",
+            "taken": false
+        },
+        {
+            "access_kind": "pass",
+            "access_days": 365,
+            "name": "Pro 1 year",
+            "amount": "120000000",
+            "taken": false
+        },
+        {
+            "access_kind": "lifetime",
+            "access_days": null,
+            "name": "Pro lifetime",
+            "amount": null,
+            "taken": false
+        }
+    ]
+}
+```
+```json title="400" lines=false
+{
+    "statusCode": 400,
+    "message": "That is not a plan slug.",
+    "error": "Bad Request",
+    "code": "invalid_request",
+    "retryable": false,
+    "request_id": "req_7Hq2LxVb9TzK4mWc1RpN6sYd"
+}
+```
+```json title="401" lines=false
+{
+    "statusCode": 401,
+    "message": "Send your API key as a bearer token.",
+    "error": "Unauthorized",
+    "code": "missing_api_key",
+    "retryable": false,
+    "request_id": "req_7Hq2LxVb9TzK4mWc1RpN6sYd"
+}
+```
+```json title="404" lines=false
+{
+    "statusCode": 404,
+    "message": "No plan of yours is named pro-max.",
+    "error": "Not Found",
+    "code": "plan_not_found",
+    "retryable": false,
+    "request_id": "req_7Hq2LxVb9TzK4mWc1RpN6sYd"
+}
+```
+```json title="429" lines=false
+{
+    "statusCode": 429,
+    "message": "ThrottlerException: Too Many Requests",
+    "error": "Too Many Requests",
+    "code": "rate_limited",
+    "retryable": true,
+    "request_id": "req_7Hq2LxVb9TzK4mWc1RpN6sYd"
+}
+```
+
+</ResponseExample>
+
+</Aside>
+
+<Endpoint id="retrievePlanOfferVariants">
+
+The one-time offers a plan may be declined into, by its period: a 1 day plan offers a 1 day pass, a 7 day pass and a lifetime; 7 days, passes of 7 and 30 days; 30 days, passes of 30 and 365 days; 365 days, a 365 day pass; any other whole number of days, a pass of one period. Every plan offers a lifetime. Passes come prefilled with the plan's price times the periods they hold; you price the lifetime.
+
+</Endpoint>

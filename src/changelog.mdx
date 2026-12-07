@@ -10,6 +10,84 @@ The API version is `2026-10-02`, the only one served. Nothing below needs a
 new `Mesub-Version`: new codes are added, and your code keeps a default branch
 for codes it does not know ([errors](./reference/errors.mdx)).
 
+## 2026-12-06
+
+**One-time sales.** API, `@mesub/node` 0.1.8, `@mesub/react` 0.1.6 and the
+MCP server.
+
+- **Offers.** Sell access once, beside or without a plan: a **lifetime**
+  access, paid once and kept for good, or a **pass** of 1 to 3,650 days.
+  Create them in the dashboard under **Sales**, or with `POST /v1/offers`;
+  change them with `PATCH /v1/offers/:id`, take them down with
+  `POST /v1/offers/:id/archive`, and put a stopped or archived one on sale
+  again with `POST /v1/offers/:id/activate` (`offer_plans_stopped` when it
+  stops with plans that all stopped). Free holds 1 active offer, Dev 3:
+  `offer_cap_reached` past that. See [sell access once](./docs/offers.mdx).
+- **Paid purchases per tier.** Free holds 30 paid purchases in all, Dev 150,
+  Business no limit, a payment on its way counted. Past that, a new link is
+  refused with `purchase_cap_reached` (409) and an open checkout page says
+  the offer cannot be bought now. See [limits and fees](./docs/pricing.mdx#offers-and-purchases).
+- **Checkout links.** `POST /v1/offers/:id/checkouts` makes a link for one
+  customer, named by your `external_id`, or by `email` alone for a customer
+  you know by email only; with neither, `customer_required`. The buyer pays
+  on a page on mesub.io, with a wallet, and goes back to your `success_url`.
+  The network fee is paid back as 0.01 of the token in USDC, USDT or
+  PYUSD; in SOL and any other token it is the network's own fee, in SOL, so
+  the buyer needs a little SOL beside another token. An offer stopped or
+  archived while the page is open cannot be paid, and an open purchase follows
+  the offer's new price, token or payout address. See
+  [checkout links](./docs/checkout.mdx).
+- **Purchases.** `GET /v1/purchases` lists them, paid ones by default, by
+  offer, access, customer, email, status and dates; `GET /v1/purchases/:id`
+  reads one. Each carries its token and its worth in dollars at the moment it
+  was paid. See [read purchases](./docs/checkout.mdx#read-purchases).
+- **Accesses.** The slug you check now names an access, which plans and
+  offers both grant. Group two accesses in the dashboard: the one merged in
+  leaves, its plans and offers move over, and its slug becomes an **alias**
+  that still answers everywhere a slug is read. A plan can be taken out
+  again, buyers or not: buyers keep the access and lose only the plan's slug.
+  Read them with `GET /v1/accesses` and `GET /v1/accesses/:slug`, aliases in
+  `aliases`. See [plans and offers in one access](./docs/accesses.mdx).
+- **On an offer.** `available` says whether a buyer can pay it now, and
+  `logo_url` is its own logo, set in the dashboard and shown on the checkout
+  page before the project's. An offer goes on sale only when the wallet paid
+  has an account for its token, else `receiver_account_missing` (409); if the
+  account is closed later, buyers are refused and the Owner and Admins get an
+  email. See [where the money goes](./docs/offers.mdx#where-the-money-goes).
+- **`GET /v1/project`** answers the project's `name` and `logo_url` beside its
+  `id`, as the checkout page shows them.
+- **Emails.** The buyer gets a receipt when the purchase carries an email, and
+  the Owner and Admins an email for each sale. Neither can be turned off.
+- **`purchase.paid`.** Sent once per purchase, when it is final and your
+  wallet has received the amount. See [webhooks](./docs/webhooks.mdx#purchases).
+- **`source` and `access_until` on access.** `GET /v1/access` says where
+  access comes from, `subscription` or `purchase`, and until when: null on
+  lifetime access. Keep a default branch for a `source` your code does not
+  know. See [access from a purchase](./docs/access.mdx#access-from-a-purchase).
+- **Stacked passes.** A pass bought while another runs starts where it ends:
+  `access_until` is the end of the last one. A customer holding lifetime access,
+  through any offer of the access, cannot buy a pass or another lifetime of
+  it: `lifetime_already_held`. Nor can they subscribe to a plan of it:
+  `lifetime_access_held`.
+- **`still_has_access`.** `subscription.access_revoked` says in
+  `detail.still_has_access` whether a purchase keeps the access after the
+  subscription ends. See
+  [when you also sell once](./docs/webhooks.mdx#when-you-also-sell-once).
+- `@mesub/node` 0.1.8: `mesub.offers` (with `checkout` and `activate`), `mesub.accesses`,
+  `mesub.purchases.list` and `retrieve`, `purchase.paid` in `verify`, `source`
+  on `access`, widget routes for offers and a customer's purchases, and
+  `FakeMesub` answering all of it.
+- `@mesub/react` 0.1.6: `BuyButton` and `useBuy` sell an offer, opening the
+  checkout in a new tab (this tab when the browser blocks it, never with
+  `onCheckout`), and the provider's `purchases` option lists what the customer
+  bought in Manage. See
+  [buy once](./docs/react.mdx#buy-once).
+- **MCP.** `prepare_offer` fills in a lifetime access or a pass, which waits
+  until the Owner or an Admin activates it. `prepare_access_change` prepares a
+  merge, a take out or a rename, applied only from the **Accesses** page;
+  `list_access_changes` shows those waiting and those gone stale, with a
+  `stale_code`. See [the MCP server](./docs/mcp.mdx).
+
 ## 2026-11-11
 
 API v0.1.10, `@mesub/node` 0.1.7, `@mesub/react` 0.1.4 and 0.1.5.

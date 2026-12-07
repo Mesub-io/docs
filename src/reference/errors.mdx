@@ -139,6 +139,7 @@ and `mint_display_scaled` (400).
 | `comeback_landed`            | 409    | A return to this plan already landed                                  |
 | `comeback_period_rolling`    | 409    | A return while its billing period turns. Retryable                    |
 | `comeback_approval_revoked`  | 409    | A return to a stopped one whose wallet no longer approves the token   |
+| `lifetime_access_held`       | 409    | The customer bought lifetime access to what this plan grants          |
 
 ### A cancelled subscription in the way
 
@@ -188,19 +189,36 @@ Close it and subscribe, in the widget from 0.1.5.
 
 ## Signing and sending
 
-| `code`                    | Status | When                                                |
-| ------------------------- | ------ | --------------------------------------------------- |
-| `terms_missing`           | 403    | No signed terms came with the transaction           |
-| `terms_expired`           | 403    | The terms were signed too late. Create again        |
-| `invalid_terms_signature` | 403    | The signature is not the wallet's, over those terms |
-| `terms_used`              | 403    | Those terms were already used                       |
-| `terms_changed`           | 409    | The terms no longer match the plan                  |
-| `not_our_transaction`     | 400    | The transaction is not the one Mesub built          |
-| `transaction_not_built`   | 409    | Nothing was built for this subscription yet         |
-| `transaction_expired`     | 409    | The transaction expired before it was sent          |
-| `transaction_refused`     | 409    | The chain refused the transaction                   |
-| `not_awaiting_signature`  | 409    | The subscription is past the signing step           |
-| `subscription_changed`    | 409    | It changed while the request ran. Retryable         |
+| `code`                    | Status | When                                                 |
+| ------------------------- | ------ | ---------------------------------------------------- |
+| `terms_missing`           | 403    | No signed terms came with the transaction            |
+| `terms_expired`           | 403    | The terms were signed too late. Create again         |
+| `invalid_terms_signature` | 403    | The signature is not the wallet's, over those terms  |
+| `terms_used`              | 403    | Those terms were already used                        |
+| `terms_changed`           | 409    | The terms no longer match the plan                   |
+| `not_our_transaction`     | 400    | The transaction is not the one Mesub built           |
+| `transaction_not_built`   | 409    | Nothing was built for this subscription yet          |
+| `transaction_expired`     | 409    | The transaction expired before it was sent           |
+| `transaction_refused`     | 409    | The chain refused the transaction                    |
+| `not_awaiting_signature`  | 409    | The subscription is past the signing step            |
+| `subscription_changed`    | 409    | It changed while the request ran. Retryable          |
+| `transaction_used`        | 409    | That transaction was submitted before. Ask a new one |
+| `submit_in_progress`      | 409    | The same transaction is being sent. Retryable        |
+
+When Mesub pays the network fee of a transaction, its fee payer adds its own
+codes. Nothing was signed or sent on any of them:
+
+| `code`                     | Status | When                                                                 |
+| -------------------------- | ------ | -------------------------------------------------------------------- |
+| `sponsor_refused`          | 400    | The fee payer refused the transaction. Ask for a new one             |
+| `sponsor_cap_reached`      | 409    | Too many paid-for transactions failed today, for this wallet or more |
+| `sponsor_in_flight`        | 409    | Paid-for transactions have not landed yet. Retryable                 |
+| `sponsor_attempts_reached` | 429    | Cancel, resume, close: Mesub paid for as many as it does today       |
+| `sponsor_failures_reached` | 429    | Cancel, resume, close: too many it paid for failed today             |
+| `sponsor_unavailable`      | 503    | The fee payer cannot sign right now. Retryable                       |
+
+After `sponsor_attempts_reached` or `sponsor_failures_reached`, ask for a new
+transaction: the wallet pays its own fee.
 
 After `transaction_expired`, nothing was sent and the same submit cannot land.
 Ask for [a fresh transaction](./subscriptions/transaction.mdx), have the wallet
@@ -232,6 +250,42 @@ above:
 | `retry_cannot_succeed`  | 409    | It would fail whatever the wallet holds: `late_reason`  |
 | `retries_spent`         | 409    | On Free, the missed period's three retries are spent    |
 | `retry_deadline_passed` | 409    | On Free, the missed period ends too soon, or has ended  |
+
+## One-time sales
+
+What the routes of [offers](../docs/offers.mdx), [checkout
+links](../docs/checkout.mdx), purchases and accesses answer besides the
+general codes:
+
+| `code`                       | Status | When                                                                      |
+| ---------------------------- | ------ | ------------------------------------------------------------------------- |
+| `customer_required`          | 400    | A checkout link with neither `external_id` nor `email`                    |
+| `token_not_offered`          | 400    | A token an offer does not take                                            |
+| `offer_amount_required`      | 400    | A new token without an amount                                             |
+| `mint_not_on_chain`          | 400    | A `mint` that names no token on chain                                     |
+| `variant_not_on_ladder`      | 400    | A variant's kind and days the plan's ladder does not have                 |
+| `offer_cap_reached`          | 403    | The project holds all the active offers its tier allows                   |
+| `offer_not_found`            | 404    | No offer of yours under that id                                           |
+| `access_not_found`           | 404    | No access of yours under that slug or alias                               |
+| `purchase_not_found`         | 404    | No purchase of yours under that id                                        |
+| `offer_archived`             | 409    | The offer is archived: it sells and changes no more                       |
+| `offer_stopped`              | 409    | The offer stopped with the plans of its access                            |
+| `offer_plans_stopped`        | 409    | On sale again: it stops with its plans, and they have all stopped         |
+| `variant_taken`              | 409    | The plan's access already sells that variant                              |
+| `access_slug_taken`          | 409    | Another access already wears the plan's slug                              |
+| `slug_names_plan`            | 409    | The plan's slug names another plan of yours                               |
+| `offer_terms_fixed`          | 409    | The access kind or days, once a purchase exists                           |
+| `offer_access_fixed`         | 409    | Another access, once someone paid the offer: merge the accesses instead   |
+| `offer_already_paid`         | 409    | The customer already paid this lifetime offer                             |
+| `lifetime_already_held`      | 409    | The customer holds lifetime access to it, through any offer of the access |
+| `purchase_cap_reached`       | 409    | The project took the paid purchases its tier allows: Free 30, Dev 150     |
+| `receiver_approval_required` | 409    | A payout address the team wallet never approved                           |
+| `team_wallet_required`       | 409    | The organization has no team wallet yet                                   |
+| `wallet_required`            | 409    | The personal organization has no wallet yet                               |
+
+An offer answers the `receiver_account_` codes of [plans](#plans) too, when
+the wallet it pays cannot take its token. Each route's page lists the token
+codes (`mint_...`) it may answer too.
 
 ## Events
 

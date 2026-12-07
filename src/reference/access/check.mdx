@@ -2,7 +2,7 @@
 $schema: https://holocron.so/frontmatter.json
 title: "Check a customer's access"
 sidebarTitle: "Check access"
-description: "Whether a customer may use a plan, and what explains the answer. Always 200 for a customer, subscribed or not: a customer who never subscribed answers..."
+description: "Whether a customer may use what a slug names, and what explains the answer. The slug is an access's, or an alias of one left by a merge, or a plan's own. An..."
 api: "GET /v1/access"
 hideTitle: true
 gridGap: 36
@@ -58,6 +58,7 @@ const data = await response.json();
     "plan": "pro",
     "subscription_id": "cmg1x0abc0001",
     "access": true,
+    "source": "subscription",
     "status": "active",
     "paused": false,
     "end_reason": null,
@@ -85,6 +86,7 @@ const data = await response.json();
     "plan": "pro",
     "subscription_id": "cmg1x0abc0001",
     "access": true,
+    "source": "subscription",
     "status": "active",
     "paused": false,
     "end_reason": null,
@@ -112,6 +114,7 @@ const data = await response.json();
     "plan": "pro",
     "subscription_id": null,
     "access": false,
+    "source": null,
     "status": "none",
     "paused": false,
     "end_reason": null,
@@ -141,6 +144,7 @@ const data = await response.json();
             "plan": "pro",
             "subscription_id": "cmg1x0abc0001",
             "access": true,
+            "source": "subscription",
             "status": "active",
             "paused": false,
             "end_reason": null,
@@ -162,6 +166,34 @@ const data = await response.json();
             "revalidate_after": 300
         }
     ],
+    "revalidate_after": 300
+}
+```
+```json title="200 Bought for life" lines=false
+{
+    "wallet": null,
+    "plan": "pro",
+    "subscription_id": null,
+    "access": true,
+    "source": "purchase",
+    "status": "none",
+    "paused": false,
+    "end_reason": null,
+    "late_reason": null,
+    "stop_reason": null,
+    "payment_status": "none",
+    "blocked_since": null,
+    "blocked_reason": null,
+    "subscribed_since": null,
+    "first_subscribed_at": null,
+    "current_period_end": null,
+    "cancelled_at": null,
+    "access_until": null,
+    "closable": false,
+    "closable_from": null,
+    "next_charge_at": null,
+    "next_retry_at": null,
+    "retry_deadline": null,
     "revalidate_after": 300
 }
 ```
@@ -188,7 +220,7 @@ const data = await response.json();
 ```json title="404" lines=false
 {
     "statusCode": 404,
-    "message": "No plan of yours is named pro-max.",
+    "message": "No plan or access of yours is named pro-max.",
     "error": "Not Found",
     "code": "plan_not_found",
     "retryable": false,
@@ -212,9 +244,11 @@ const data = await response.json();
 
 <Endpoint id="checkAccess">
 
-Whether a customer may use a plan, and what explains the answer. Always 200 for a customer, subscribed or not: a customer who never subscribed answers `access: false` with `status: "none"`. The 404 is about the slug, never about them.
+Whether a customer may use what a slug names, and what explains the answer. The slug is an access's, or an alias of one left by a merge, or a plan's own. An access answers for every plan it groups and every one-time offer it sells: `access` is true for a subscription to any of its plans or a paid purchase of any of its offers, and `source` says which grants it. Always 200 for a customer, subscribed or not: a customer who never subscribed answers `access: false` with `status: "none"`. The 404 is about the slug, never about them.
 
-Leave `plan` out to get every plan of the project the customer has anything on.
+Leave `plan` out to get every plan of the project the customer has anything on, and every access they hold anything in.
+
+A purchase counts by the customer it names, asked by `external_id` or `email`, never by the wallet that paid. A lifetime purchase answers `access_until: null`, for good. Passes run one after the other: a pass bought before the end of the current one starts at that end. With both a subscription and a purchase, the one that reaches further grants the answer, a lifetime first; the subscription fields stay the subscription's.
 
 On a plan with an end date, nobody has access past that date: `access` is false from the plan's end on and `access_until` is never later, whatever period was paid for. The subscription turns `ended` within minutes of it, so `status` can still read `active` or `unpaid` for that long with `access` false. Gate on `access`.
 

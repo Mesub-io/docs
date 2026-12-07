@@ -1,0 +1,141 @@
+---
+$schema: https://holocron.so/frontmatter.json
+title: "List purchases"
+sidebarTitle: "List purchases"
+description: "Your project's purchases, newest first: paid ones by when they were paid, the others by when they were opened. Paid ones only unless status says otherwise...."
+api: "GET /v1/purchases"
+hideTitle: true
+gridGap: 36
+---
+
+import { Endpoint } from '../../components/api/endpoint'
+
+<Aside full>
+
+<RequestExample>
+
+```bash title="cURL" lines=false
+curl "https://api.mesub.io/v1/purchases" \
+  -H "Authorization: Bearer $MESUB_API_KEY"
+```
+```js title="fetch" lines=false
+const response = await fetch('https://api.mesub.io/v1/purchases', {
+    headers: {
+        Authorization: `Bearer ${process.env.MESUB_API_KEY}`,
+    },
+});
+
+if (!response.ok) {
+    const { code, retryable } = await response.json();
+    // branch on `code`
+}
+const data = await response.json();
+```
+
+</RequestExample>
+
+<ResponseExample>
+
+```json title="200" lines=false
+{
+    "data": [
+        {
+            "id": "cmiq9p4r70003s6v3x2b8n1qa",
+            "status": "paid",
+            "offer_id": "cmiq7x2k40001s6v3h8d2a9fz",
+            "slug": "pro",
+            "external_id": "user_42",
+            "email": "ada@example.com",
+            "wallet": "9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin",
+            "chain": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+            "asset": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp/token:EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+            "decimals": 6,
+            "amount": "200000000",
+            "amount_to_merchant": "200000000",
+            "tx_id": "5wHu1qwD4kLDLoREEPBpKvGvhbxWFxFFfr5nQq7dxAsRRDXvHRqpNvfsCvC1qzjWQhqmPtBb8LnZjKmvpehJqSWk",
+            "access_kind": "lifetime",
+            "access_until": null,
+            "paid_at": "2026-12-06T10:02:11.000Z",
+            "created_at": "2026-12-06T10:00:00.000Z",
+            "offer_name": "Pro lifetime",
+            "token": "USDC",
+            "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+            "amount_usd": "199.98",
+            "price_usd": "0.9999",
+            "priced_at": "2026-12-06T10:02:11.000Z",
+            "expires_at": "2026-12-06T10:30:00.000Z"
+        },
+        {
+            "id": "cmiq9p4r70002s6v3w7c4m0zt",
+            "status": "paid",
+            "offer_id": "cmiq7x2k40002s6v3k1m4b7qc",
+            "slug": "pro",
+            "external_id": "user_7",
+            "email": null,
+            "wallet": "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU",
+            "chain": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+            "asset": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp/token:EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+            "decimals": 6,
+            "amount": "25000000",
+            "amount_to_merchant": "25000000",
+            "tx_id": "3nVx8QpR2sTk9fLmWcYb6Hd4JzAeG5uNiKo7XqPv1rBtCyDsEaFwMgUhLjZ8NkQp2RtVxWb5YcHd9JfGeKsAm3Lz",
+            "access_kind": "pass",
+            "access_until": "2027-01-04T09:15:40.000Z",
+            "paid_at": "2026-12-05T09:15:40.000Z",
+            "created_at": "2026-12-05T09:14:02.000Z",
+            "offer_name": "Pass Pro 30 days",
+            "token": "USDC",
+            "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+            "amount_usd": null,
+            "price_usd": null,
+            "priced_at": null,
+            "expires_at": "2026-12-05T09:44:02.000Z"
+        }
+    ],
+    "has_more": false
+}
+```
+```json title="400" lines=false
+{
+    "statusCode": 400,
+    "message": [
+        "status is one of paid, open, expired, all"
+    ],
+    "error": "Bad Request",
+    "code": "invalid_request",
+    "retryable": false,
+    "request_id": "req_7Hq2LxVb9TzK4mWc1RpN6sYd"
+}
+```
+```json title="401" lines=false
+{
+    "statusCode": 401,
+    "message": "Send your API key as a bearer token.",
+    "error": "Unauthorized",
+    "code": "missing_api_key",
+    "retryable": false,
+    "request_id": "req_7Hq2LxVb9TzK4mWc1RpN6sYd"
+}
+```
+```json title="429" lines=false
+{
+    "statusCode": 429,
+    "message": "ThrottlerException: Too Many Requests",
+    "error": "Too Many Requests",
+    "code": "rate_limited",
+    "retryable": true,
+    "request_id": "req_7Hq2LxVb9TzK4mWc1RpN6sYd"
+}
+```
+
+</ResponseExample>
+
+</Aside>
+
+<Endpoint id="listPurchases">
+
+Your project's purchases, newest first: paid ones by when they were paid, the others by when they were opened. Paid ones only unless `status` says otherwise. An offer or an access that names nothing of your project matches nothing: `data` is empty.
+
+`amount_usd` is what a sale was worth when it was paid, and never changes after. An open or expired purchase has none.
+
+</Endpoint>

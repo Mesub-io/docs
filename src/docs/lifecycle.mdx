@@ -204,6 +204,8 @@ with no end.
 **Access stops at the plan's end for everybody.** `access` is false from that
 moment on, for a subscription that is `active`, `unpaid`, `cancelled` or
 parked alike, and `access_until` is never later than the plan's end.
+This is about subscriptions: a customer who bought a lifetime access or a pass
+of the same [access](./accesses.mdx) keeps it past the plan's end.
 
 The last period is charged in full, even when the plan ends inside it. Mesub
 does not prorate it, and paying it does not carry access past the plan's end.
