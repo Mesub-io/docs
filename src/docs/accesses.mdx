@@ -137,40 +137,47 @@ lifetime's access into `pro`.
 A plan can be taken out of an access again, in the dashboard, unless the
 access wears its slug: that plan stays.
 
-Taken out, the plan gets its own access back, under its own slug. Its
-subscribers keep that slug and lose only what the grouping gave them. The
-offers that came in with the plan's slug and were bought leave with it: their
-buyers paid for that slug and keep it. The other buyers keep the access they
-bought, since its offers stay; they lose the plan's slug, which they had only
-through the grouping. Before you confirm, the dashboard shows what leaves with
-the plan and how many subscribers and buyers lose what.
+A plan that came in with a merge does not leave alone: it takes out everything
+that came in with it, below. A plan whose slug is no alias of the access gets
+an access of its own, under its own slug. Its subscribers keep that slug and
+lose only what the grouping gave them.
 
 ## Take an offer out
 
-An offer can leave its access too, in the dashboard: press **Take out** on its
-row, or drag it out of the access onto the empty space of the page. Each offer
-taken out gets an access of its own, apart from the bought offers that leave
-with it, below: merge them again if you want them together.
+An offer can leave its access too, in the dashboard: press **Take out**, or
+drag it out of the access onto the empty space of the page.
 
-- **An offer a merge brought** takes back the slug it came with, which stops
-  being an alias. Its buyers keep that slug, the one they paid for, and lose
-  only what the merge gave them. Whoever else holds the access it leaves loses
-  that slug, which they had only through the merge.
-- **An offer born in its access** leaves for a new access named after it, under
-  a slug Mesub derives from its name (`starter-3-day-pass`, or
+### What came in together leaves together
+
+Plans and offers that came into an access with the same slug are linked: the
+plan that wears that slug and every offer born in that former access, bought or
+not. The dashboard shows them together under the slug they came with. Taking
+out any one of them, a plan or an offer, takes out the whole group:
+
+- The group gets its former access back, under its slug, which stops being an
+  alias.
+- Its subscribers and buyers keep that slug and lose only what the merge gave
+  them.
+- Whoever stays in the access loses that slug, which they had only through the
+  merge.
+
+Before you confirm, the dashboard lists every plan and offer that leaves, and
+who keeps and loses what. When an access was merged several times, each slug it
+took in is its own group and leaves on its own.
+
+### What stays
+
+- The access's own plans and offers, the ones born in it, never leave with a
+  group.
+- An offer born in the access can leave alone, for a new access named after it
+  under a slug Mesub derives from its name (`starter-3-day-pass`, or
   `starter-3-day-pass-2` when that one is taken), but only while nobody bought
   it. Once someone paid for it, or a payment of it is on its way, it stays.
-- Nobody loses a slug they paid for. When an item takes back the slug it came
-  with, every bought offer that came with that slug leaves with it, into the
-  same access. An offer of that slug nobody bought stays, and can leave later
-  under a new slug.
-- When a plan of the access wears the slug a bought offer came with, the offer
-  stays: take that plan out, and the offer goes with it.
-- An offer that is all its access holds has nothing to leave.
+- The plan whose slug the access wears never leaves.
+- Nothing leaves that would leave the access empty.
 
-The offer's status, terms and buyers stay as they are. "Stops with its plans"
-stays set, and does nothing while its new access holds no plan. Before you
-confirm, the dashboard shows where the offer goes and who keeps and loses what.
+An offer's status, terms and buyers stay as they are when it leaves. "Stops
+with its plans" stays set, and does nothing while its new access holds no plan.
 
 ## Changes an agent prepares
 
