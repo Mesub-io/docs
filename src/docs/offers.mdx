@@ -184,6 +184,22 @@ way. An offer stopped or archived while a buyer is on the page cannot be paid.
 paid purchases keep their access, and it frees its place under your
 [tier's limit](./pricing.mdx#offers-and-purchases). Nothing is deleted.
 
+`POST /v1/offers/:id/activate` puts a stopped or archived offer on sale
+again, or `mesub.offers.activate(id)`:
+
+```bash
+curl -X POST "https://api.mesub.io/v1/offers/cmg1x0off0001/activate" \
+  -H "Authorization: Bearer $MESUB_API_KEY"
+```
+
+It runs every check a new offer runs: your tier's limit on active offers, the
+token still payable, and the paid wallet's account for it. Purchases stay as
+they were. An offer that stops with its plans, in an access with no live
+plan, is refused with `offer_plans_stopped`: set `stops_with_plans` to false
+first, or add a live plan to its access. Setting it to false alone does not
+put the offer on sale: activate it after. In the dashboard, the offer's
+**Put on sale again** does the same.
+
 An offer an agent prepared and nobody activated yet can be deleted instead,
 in the dashboard: it never sold and never had a link. Its access goes with it
 when it was made for it and holds nothing else. Any other offer is archived,
@@ -227,6 +243,7 @@ The answer says where access comes from and until when: see
 | 409    | `offer_archived`             | An archived offer changes no more                       |
 | 409    | `offer_terms_fixed`          | The access kind or days, once a purchase exists         |
 | 409    | `offer_access_fixed`         | `access` on an offer someone bought: merge instead      |
+| 409    | `offer_plans_stopped`        | On sale again, with no live plan it stops with          |
 
 The [reference](../reference/offers/create.mdx) has every field and every
 code.

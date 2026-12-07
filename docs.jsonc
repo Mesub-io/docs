@@ -88,6 +88,7 @@
                   "reference/offers/retrieve",
                   "reference/offers/update",
                   "reference/offers/archive",
+                  "reference/offers/activate",
                   "reference/plans/offer-variants",
                   "reference/plans/create-offers",
                   "reference/offers/checkout"
