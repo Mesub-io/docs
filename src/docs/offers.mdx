@@ -239,23 +239,24 @@ The answer says where access comes from and until when: see
 
 ## Errors
 
-| Status | `code`                       | When                                                    |
-| ------ | ---------------------------- | ------------------------------------------------------- |
-| 400    | `token_not_offered`          | A token an offer does not take                          |
-| 400    | `offer_amount_required`      | A new token without an amount                           |
-| 400    | `mint_not_on_chain`          | A `mint` that names no token on chain                   |
-| 403    | `offer_cap_reached`          | The project holds all the active offers its tier allows |
-| 404    | `access_not_found`           | No access of yours under that slug                      |
-| 404    | `offer_not_found`            | No offer of yours under that id                         |
-| 409    | `wallet_required`            | A personal organization with no wallet yet              |
-| 409    | `receiver_approval_required` | A payout address the team wallet never approved         |
-| 409    | `team_wallet_required`       | The organization has no team wallet yet                 |
-| 409    | `receiver_account_missing`   | The wallet paid has no account for the offer's token    |
-| 409    | `receiver_account_frozen`    | That account is frozen by the token's issuer            |
-| 409    | `offer_archived`             | An archived offer changes no more                       |
-| 409    | `offer_terms_fixed`          | The access kind or days, once a purchase exists         |
-| 409    | `offer_access_fixed`         | `access` on an offer someone bought: merge instead      |
-| 409    | `offer_plans_stopped`        | On sale again, with no live plan it stops with          |
+| Status | `code`                               | When                                                            |
+| ------ | ------------------------------------ | --------------------------------------------------------------- |
+| 400    | `token_not_offered`                  | A token an offer does not take                                  |
+| 400    | `offer_amount_required`              | A new token without an amount                                   |
+| 400    | `mint_not_on_chain`                  | A `mint` that names no token on chain                           |
+| 403    | `offer_cap_reached`                  | The project holds all the active offers its tier allows         |
+| 404    | `access_not_found`                   | No access of yours under that slug                              |
+| 404    | `offer_not_found`                    | No offer of yours under that id                                 |
+| 409    | `wallet_required`                    | A personal organization with no wallet yet                      |
+| 409    | `receiver_approval_required`         | A payout address the team wallet never approved                 |
+| 409    | `team_wallet_required`               | The organization has no team wallet yet                         |
+| 409    | `receiver_account_missing`           | The wallet paid has no account for the offer's token            |
+| 409    | `receiver_account_frozen`            | That account is frozen by the token's issuer                    |
+| 409    | `receiver_account_confidential_only` | The wallet paid takes confidential transfers only in that token |
+| 409    | `offer_archived`                     | An archived offer changes no more                               |
+| 409    | `offer_terms_fixed`                  | The access kind or days, once a purchase exists                 |
+| 409    | `offer_access_fixed`                 | `access` on an offer someone bought: merge instead              |
+| 409    | `offer_plans_stopped`                | On sale again, with no live plan it stops with                  |
 
 The [reference](../reference/offers/create.mdx) has every field and every
 code.
