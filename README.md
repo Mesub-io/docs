@@ -13,24 +13,27 @@ how to build on it.
 
 **Guides**
 
-| Page                       | What it covers                                                              |
-| -------------------------- | --------------------------------------------------------------------------- |
-| First subscriber           | What you need, then a plan, an API key, the routes and a button             |
-| How it works               | The flow from a click to a renewal, and the on-chain accounts behind it     |
-| API key                    | Creating the key, putting it on a server, rotating it                       |
-| Check access               | `hasAccess`, the guards, `GET /v1/access`, its answer and its errors        |
-| Lifecycle                  | Every status, late payments and retries, cancelling, why one ends           |
-| Webhooks                   | The endpoint, the handler, testing it, the events and their bodies          |
-| React widget               | The subscribe and manage buttons of `@mesub/react`                          |
-| Subscribe from your server | Create, sign in the browser, submit, without the widget                     |
-| Manage from your server    | Cancel, resume, close, and a subscription's payments                        |
-| Sell access once           | Offers paid once: lifetime access or a pass, created, edited, archived      |
-| Plans and offers in one access | One slug for plans and offers, a plan declined into passes and lifetime |
-| Checkout links             | A link per customer, what the buyer pays, a purchase, cancelling one        |
-| Test with the fake         | The fake Mesub of `@mesub/node/testing`                                     |
-| Pricing and limits         | The tiers, offers and purchases, the fees on a sale, the rate limits        |
-| Organizations              | Members and roles, the organization wallet, To sign, Billing                |
-| Changelog                  | What changed for developers, newest first                                   |
+| Page                           | What it covers                                                               |
+| ------------------------------ | ---------------------------------------------------------------------------- |
+| First subscriber               | What you need, then a plan, an API key, the routes and a button              |
+| How it works                   | The flow from a click to a renewal, and the on-chain accounts behind it      |
+| API key                        | Creating the key, putting it on a server, rotating it                        |
+| Check access                   | `hasAccess`, the guards, `GET /v1/access`, its answer and its errors         |
+| Lifecycle                      | Every status, late payments and retries, cancelling, why one ends            |
+| Webhooks                       | The endpoint, the handler, testing it, the events and their bodies           |
+| React widget                   | The subscribe, manage and buy buttons of `@mesub/react`                      |
+| Subscribe from your server     | Create, sign in the browser, submit, without the widget                      |
+| Manage from your server        | Cancel, resume, close, and a subscription's payments                         |
+| Sell access once               | Offers paid once: lifetime or a pass, created, edited, archived, reactivated |
+| Plans and offers in one access | One slug for plans and offers, a plan declined into passes and lifetime      |
+| Checkout links                 | A link per customer, what the buyer pays with the fee, reading purchases     |
+| Test with the fake             | The fake Mesub of `@mesub/node/testing`                                      |
+| Troubleshooting                | Why an integration fails and the page that fixes it                          |
+| Pricing and limits             | The tiers, offers and purchases, the fees on a sale, the rate limits         |
+| Organizations                  | Members and roles, the organization wallet, To sign, Billing                 |
+| Changelog                      | What changed for developers, newest first                                    |
+| MCP                            | The hosted server an agent reads and manages a project through               |
+| Skills                         | The agent skills that write a Mesub integration in your codebase             |
 
 **API reference**
 
@@ -47,7 +50,8 @@ differ.
 - [`@mesub/node`](https://github.com/Mesub-io/node-sdk), for your server. It is
   enough on its own.
 - [`@mesub/react`](https://github.com/Mesub-io/react-sdk), optional: the
-  subscribe and manage buttons for your pages.
+  subscribe and manage buttons for your pages, and from 0.1.6 the buy button
+  of an offer.
 
 ## For AI agents
 
