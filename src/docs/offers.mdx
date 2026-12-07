@@ -183,9 +183,9 @@ way, its buyers hold its slug and the edit is refused with
 The access kind and days can change until the first purchase. After that the
 edit is refused with `offer_terms_fixed`: archive the offer and create
 another. A buyer already on the checkout page pays the offer as it is now: a
-purchase opened before a change of price, token or payout address is closed
-and opened again at the new terms, unless a payment of it is already on its
-way. An offer stopped or archived while a buyer is on the page cannot be paid.
+purchase opened before a change of price or token is closed and opened again
+at the new terms, unless a payment of it is already on its way. An offer
+stopped or archived while a buyer is on the page cannot be paid.
 
 `POST /v1/offers/:id/archive` takes an offer down. It sells nothing more,
 paid purchases keep their access, and it frees its place under your
