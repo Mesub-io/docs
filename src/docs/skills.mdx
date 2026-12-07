@@ -7,7 +7,7 @@ icon: "lucide:sparkles"
 ---
 
 A skill is a folder of instructions that an AI coding agent reads when a task
-calls for it. The Mesub kit holds seven of them. With the kit installed, an agent
+calls for it. The Mesub kit holds eight of them. With the kit installed, an agent
 asked to add subscriptions to your app follows Mesub's own steps and rules
 instead of guessing:
 
@@ -74,6 +74,7 @@ matches.
 | `mesub-quickstart`           | Your project has no Mesub code yet: from nothing to a [first subscriber](./quickstart.mdx), on Express, Next.js or NestJS                                 |
 | `mesub-gate-access`          | A route or a page is for the subscribers of a plan: [checking access](./access.mdx) and answering a refusal correctly                                     |
 | `mesub-subscribe-and-manage` | Users subscribe, cancel, resume or close, with the [React widget](./react.mdx) or from your server ([subscribe](./subscribe.mdx), [manage](./manage.mdx)) |
+| `mesub-sell-access`          | Your app sells access once, for life or as a pass: [offers](./offers.mdx) and a [checkout link](./checkout.mdx) per customer                              |
 | `mesub-webhooks`             | Your server receives Mesub's [events](./webhooks.mdx): the signature, duplicates, retries                                                                 |
 | `mesub-testing`              | [Tests](./testing.mdx) must cover your integration without calling Mesub or touching the chain                                                            |
 | `mesub-errors`               | A call, a route or a payment fails, and the cause must be found from an [error code](../reference/errors.mdx) or a reason                                 |
@@ -88,6 +89,7 @@ In plain words. You do not have to name a skill, or Mesub's vocabulary:
 
 - "Add Mesub to this app and gate the dashboard on the pro plan"
 - "Add a cancel button to the account page"
+- "Let people buy lifetime access to pro"
 - "Handle the failed payment webhook"
 - "Write tests for the access check"
 - "Subscribing throws a 409, find out why"

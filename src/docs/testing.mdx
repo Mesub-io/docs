@@ -194,6 +194,30 @@ This is a [parked seat](./lifecycle.mdx#parked-seats). Access and status stay
 as they are. With `accessEvents`, `park` and `unpark` raise
 `subscription.paused` and `subscription.unpaused`.
 
+## A one-time sale
+
+`addOffer` seeds an [offer](./offers.mdx), a lifetime of 200 USDC granting
+`pro` unless you say otherwise. A checkout opens a purchase, and `pay` marks
+it paid as Mesub does once its transaction is final:
+
+```ts
+const offer = fake.addOffer({ access: 'pro', access_kind: 'pass', access_days: 30 });
+const { purchase } = await mesub.offers.checkout(offer.id, {
+    external_id: 'user_42',
+});
+
+fake.pay(purchase.id);
+await mesub.hasAccess({ external_id: 'user_42' }, 'pro'); // true, source 'purchase'
+
+const { body, headers } = await fake.webhook('purchase.paid', {
+    purchase: { id: purchase.id },
+});
+```
+
+`pay` raises `purchase.paid`, and a pass paid while another runs ends after
+it. `new FakeMesub({ offerCap, purchaseCap })` refuses past a tier's limits,
+with `offer_cap_reached` and `purchase_cap_reached`. Needs `@mesub/node` 0.1.8.
+
 ## What was called
 
 ```ts

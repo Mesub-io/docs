@@ -18,9 +18,11 @@ MCP server.
 - **Offers.** Sell access once, beside or without a plan: a **lifetime**
   access, paid once and kept for good, or a **pass** of 1 to 3,650 days.
   Create them in the dashboard under **Sales**, or with `POST /v1/offers`;
-  change, stop or archive them with `PATCH /v1/offers/:id`. Free holds 1
-  active offer, Dev 3: `offer_cap_reached` past that. See
-  [sell access once](./docs/offers.mdx).
+  change them with `PATCH /v1/offers/:id`, take them down with
+  `POST /v1/offers/:id/archive`, and put a stopped or archived one on sale
+  again with `POST /v1/offers/:id/activate` (`offer_plans_stopped` when it
+  stops with plans that all stopped). Free holds 1 active offer, Dev 3:
+  `offer_cap_reached` past that. See [sell access once](./docs/offers.mdx).
 - **Paid purchases per tier.** Free holds 30 paid purchases in all, Dev 150,
   Business no limit, a payment on its way counted. Past that, a new link is
   refused with `purchase_cap_reached` (409) and an open checkout page says
@@ -65,12 +67,13 @@ MCP server.
 - **Stacked passes.** A pass bought while another runs starts where it ends:
   `access_until` is the end of the last one. A customer holding lifetime access,
   through any offer of the access, cannot buy a pass or another lifetime of
-  it: `lifetime_already_held`.
+  it: `lifetime_already_held`. Nor can they subscribe to a plan of it:
+  `lifetime_access_held`.
 - **`still_has_access`.** `subscription.access_revoked` says in
   `detail.still_has_access` whether a purchase keeps the access after the
   subscription ends. See
   [when you also sell once](./docs/webhooks.mdx#when-you-also-sell-once).
-- `@mesub/node` 0.1.8: `mesub.offers` (with `checkout`), `mesub.accesses`,
+- `@mesub/node` 0.1.8: `mesub.offers` (with `checkout` and `activate`), `mesub.accesses`,
   `mesub.purchases.list` and `retrieve`, `purchase.paid` in `verify`, `source`
   on `access`, widget routes for offers and a customer's purchases, and
   `FakeMesub` answering all of it.
