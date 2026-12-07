@@ -1451,7 +1451,9 @@
                       },
                       "name": "Pro lifetime",
                       "description": null,
+                      "logo_url": null,
                       "status": "active",
+                      "available": true,
                       "token": "USDC",
                       "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
                       "token_program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
@@ -8511,7 +8513,7 @@
         "tags": ["Project"],
         "summary": "Retrieve the project",
         "operationId": "retrieveProject",
-        "description": "The id of the project the API key belongs to. The quickest way to check that a key works. `mesub.project()` in @mesub/node from 0.1.6.",
+        "description": "The project the API key belongs to: its id, name and logo. The quickest way to check that a key works. `mesub.project()` in @mesub/node from 0.1.6.",
         "x-mesub": {
           "href": "reference/project/retrieve",
           "limit": "1,000 calls a minute per API key",
@@ -8529,7 +8531,9 @@
                   "$ref": "#/components/schemas/Project"
                 },
                 "example": {
-                  "id": "cmufsl77w001ag2s6pp1ngf9p"
+                  "id": "cmufsl77w001ag2s6pp1ngf9p",
+                  "name": "Fraise",
+                  "logo_url": "https://cdn.mesub.io/logos/3f9c2a7e5b1d4c68.webp"
                 }
               }
             },
@@ -9357,7 +9361,9 @@
                       },
                       "name": "Pass Pro 30 days",
                       "description": null,
+                      "logo_url": null,
                       "status": "active",
+                      "available": true,
                       "token": "USDC",
                       "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
                       "token_program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
@@ -9381,7 +9387,9 @@
                       },
                       "name": "Pro lifetime",
                       "description": "Everything in Pro, for good.",
+                      "logo_url": null,
                       "status": "active",
+                      "available": true,
                       "token": "USDC",
                       "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
                       "token_program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
@@ -9684,7 +9692,9 @@
                   },
                   "name": "Pro lifetime",
                   "description": "Everything in Pro, for good.",
+                  "logo_url": null,
                   "status": "active",
+                  "available": true,
                   "token": "USDC",
                   "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
                   "token_program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
@@ -9965,6 +9975,21 @@
                 "code": "mint_transfer_hook",
                 "when": "The token runs its issuer's own program on every transfer, which Mesub does not support yet.",
                 "retryable": false
+              },
+              {
+                "code": "receiver_account_missing",
+                "when": "The wallet the offer pays has no account for its token, so it could take no payment. Open the account from the dashboard, its rent paid once, then try again.",
+                "retryable": false
+              },
+              {
+                "code": "receiver_account_frozen",
+                "when": "The wallet the offer pays has its account for the token frozen by the token's issuer.",
+                "retryable": false
+              },
+              {
+                "code": "receiver_account_confidential_only",
+                "when": "The wallet the offer pays takes confidential transfers only in that token.",
+                "retryable": false
               }
             ],
             "content": {
@@ -10096,7 +10121,9 @@
                   },
                   "name": "Pro lifetime",
                   "description": "Everything in Pro, for good.",
+                  "logo_url": null,
                   "status": "active",
+                  "available": true,
                   "token": "USDC",
                   "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
                   "token_program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
@@ -10377,7 +10404,9 @@
                   },
                   "name": "Pro lifetime",
                   "description": "Everything in Pro, for good.",
+                  "logo_url": null,
                   "status": "active",
+                  "available": true,
                   "token": "USDC",
                   "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
                   "token_program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
@@ -10626,6 +10655,21 @@
                 "code": "mint_transfer_hook",
                 "when": "The token runs its issuer's own program on every transfer, which Mesub does not support yet.",
                 "retryable": false
+              },
+              {
+                "code": "receiver_account_missing",
+                "when": "The wallet the offer pays has no account for its token, so it could take no payment. Open the account from the dashboard, its rent paid once, then try again.",
+                "retryable": false
+              },
+              {
+                "code": "receiver_account_frozen",
+                "when": "The wallet the offer pays has its account for the token frozen by the token's issuer.",
+                "retryable": false
+              },
+              {
+                "code": "receiver_account_confidential_only",
+                "when": "The wallet the offer pays takes confidential transfers only in that token.",
+                "retryable": false
               }
             ],
             "content": {
@@ -10757,7 +10801,9 @@
                   },
                   "name": "Pro lifetime",
                   "description": "Everything in Pro, for good.",
+                  "logo_url": null,
                   "status": "archived",
+                  "available": false,
                   "token": "USDC",
                   "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
                   "token_program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
@@ -11920,6 +11966,7 @@
                     {
                       "slug": "pro",
                       "name": "Pro",
+                      "aliases": ["gold"],
                       "plans": [
                         {
                           "slug": "pro-7d",
@@ -12106,6 +12153,7 @@
                 "example": {
                   "slug": "pro",
                   "name": "Pro",
+                  "aliases": ["gold"],
                   "plans": [
                     {
                       "slug": "pro-7d",
@@ -15042,11 +15090,19 @@
       },
       "Project": {
         "type": "object",
-        "required": ["id"],
+        "required": ["id", "name", "logo_url"],
         "properties": {
           "id": {
             "type": "string",
             "description": "The id of the project the API key belongs to."
+          },
+          "name": {
+            "type": "string",
+            "description": "The project's name, as the checkout page shows it to a buyer."
+          },
+          "logo_url": {
+            "type": ["string", "null"],
+            "description": "The logo the project's plans carry, the newest plan's first, as the checkout page shows it. Null when no plan carries one."
           }
         }
       },
@@ -15426,7 +15482,8 @@
           "closable",
           "closable_from",
           "created_at",
-          "confirmed_at"
+          "confirmed_at",
+          "deposit"
         ],
         "properties": {
           "id": {
@@ -16264,7 +16321,9 @@
           "access",
           "name",
           "description",
+          "logo_url",
           "status",
+          "available",
           "token",
           "mint",
           "token_program",
@@ -16306,10 +16365,18 @@
             "type": ["string", "null"],
             "description": "A line under the name, or null."
           },
+          "logo_url": {
+            "type": ["string", "null"],
+            "description": "The offer's own logo, set in the dashboard; null without one. The checkout page shows it before the project's."
+          },
           "status": {
             "type": "string",
             "enum": ["active", "stopped", "archived"],
             "description": "`active` sells. `stopped`: the plans of its access stopped, and it stopped with them. `archived`: taken down. Neither sells; paid purchases keep their access."
+          },
+          "available": {
+            "type": "boolean",
+            "description": "Whether a buyer can pay it now: `active`, and the project under the paid purchases its tier allows. A purchase of it opened while it is false is refused."
           },
           "token": {
             "type": ["string", "null"],
@@ -16374,7 +16441,7 @@
       "Access": {
         "type": "object",
         "description": "What a customer gets under one slug, and the plans and offers that grant it.",
-        "required": ["slug", "name", "plans", "offers", "created_at", "updated_at"],
+        "required": ["slug", "name", "aliases", "plans", "offers", "created_at", "updated_at"],
         "properties": {
           "slug": {
             "type": "string",
@@ -16382,6 +16449,13 @@
           },
           "name": {
             "type": "string"
+          },
+          "aliases": {
+            "type": "array",
+            "description": "The slugs of the accesses merged into it. Each still answers for this access: `GET /v1/accesses/{slug}` and `/v1/access` read an alias as this slug.",
+            "items": {
+              "type": "string"
+            }
           },
           "plans": {
             "type": "array",

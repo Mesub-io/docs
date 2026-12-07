@@ -131,15 +131,14 @@ lifetime's access into `pro`.
 
 ## Take a plan out
 
-A plan can be taken out of an access again, in the dashboard, with two
-exceptions:
-
-- the plan whose slug the access wears;
-- a plan whose slug is an alias in that access, while buyers hold the access.
+A plan can be taken out of an access again, in the dashboard, unless the
+access wears its slug: that plan stays.
 
 Taken out, the plan gets its own access back, under its own slug. Its
 subscribers keep that slug and lose only what the grouping gave them. Buyers
-keep the access they bought.
+keep the access they bought, since its offers stay; they lose the plan's slug,
+which answers for the plan alone again. Before you confirm, the dashboard
+shows how many subscribers and buyers lose what.
 
 ## Changes an agent prepares
 
@@ -150,14 +149,13 @@ it. It is checked again against the rules when you open it and when you
 apply it. If the accesses moved since and it no longer applies, it turns
 stale, with a reason in words and a code:
 
-| Code               | Why it no longer applies                                                       |
-| ------------------ | ------------------------------------------------------------------------------ |
-| `merged_elsewhere` | The access, or the one to merge in, was merged into another since              |
-| `plan_gone`        | The plan to take out is no longer in the access                                |
-| `slug_given`       | The access wears the plan's slug: the plan stays in it                         |
-| `buyers_hold_slug` | Buyers hold the access and the plan's slug is an alias there                   |
-| `slug_taken`       | The slug the plan would take back is taken by another access, plan or alias    |
-| `other`            | Another rule refuses it: read the reason                                       |
+| Code               | Why it no longer applies                                                    |
+| ------------------ | --------------------------------------------------------------------------- |
+| `merged_elsewhere` | The access, or the one to merge in, was merged into another since           |
+| `plan_gone`        | The plan to take out is no longer in the access                             |
+| `slug_given`       | The access wears the plan's slug: the plan stays in it                      |
+| `slug_taken`       | The slug the plan would take back is taken by another access, plan or alias |
+| `other`            | Another rule refuses it: read the reason                                    |
 
 A stale change does nothing. Prepare it again from the accesses as they
 stand, or make the change yourself. Mesub may add a code: keep a default

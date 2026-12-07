@@ -224,6 +224,36 @@ was busy; it never throws.
 `hasMore` is true when the customer holds more subscriptions than your server
 listed; `ManageSubscriptions` says so under its list.
 
+## Buy once
+
+`BuyButton` sells an [offer](./offers.mdx) once: lifetime access or a pass.
+
+```tsx
+import { BuyButton } from '@mesub/react';
+
+<BuyButton offer="cmg1x0off0001" />;
+```
+
+It reads the offer from your server and words itself, such as "Buy for 199
+USDC". A click asks your server for a [checkout link](./checkout.mdx) for the
+signed-in customer and goes to the checkout page on mesub.io. Pass
+`onCheckout={(url) => ...}` to open it your way. An offer that cannot be
+bought now, stopped or past the paid purchases your tier allows, shows "Not
+available". `useBuy(offerId)` gives the same states for a button of your own.
+
+To show what the customer bought, turn on `purchases` in the provider:
+
+```tsx
+<MesubProvider endpoint="/api/mesub" purchases>
+```
+
+`ManageButton` and `ManageSubscriptions` then list the customer's purchases
+beside their subscriptions: "Lifetime", or a pass with its end and the days
+left. `MesubPurchases` lists them alone, and `usePurchases()` gives the rows.
+
+Both need `@mesub/react` 0.1.6 and the routes `@mesub/node` 0.1.8 mounts. A
+customer is named by your own id or their email, never by a wallet.
+
 ## Theming
 
 `@mesub/react/styles.css` styles the widget only. Set these custom properties
