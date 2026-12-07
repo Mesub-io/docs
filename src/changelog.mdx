@@ -77,8 +77,10 @@ MCP server.
   `mesub.purchases.list` and `retrieve`, `purchase.paid` in `verify`, `source`
   on `access`, widget routes for offers and a customer's purchases, and
   `FakeMesub` answering all of it.
-- `@mesub/react` 0.1.6: `BuyButton` and `useBuy` sell an offer, and the
-  provider's `purchases` option lists what the customer bought in Manage. See
+- `@mesub/react` 0.1.6: `BuyButton` and `useBuy` sell an offer, opening the
+  checkout in a new tab (this tab when the browser blocks it, never with
+  `onCheckout`), and the provider's `purchases` option lists what the customer
+  bought in Manage. See
   [buy once](./docs/react.mdx#buy-once).
 - **MCP.** `prepare_offer` fills in a lifetime access or a pass, which waits
   until the Owner or an Admin activates it. `prepare_access_change` prepares a
