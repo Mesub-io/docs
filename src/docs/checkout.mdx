@@ -25,7 +25,7 @@ leaves your server.
 
 ## Make a link
 
-In `@mesub/node`, `mesub.offers.checkout(id, params)`, from 0.1.8. It answers
+In `@mesub/node`, `mesub.offers.checkout(id, params)`, from 0.2.0. It answers
 the purchase and its `url`.
 
 <CodeGroup>
@@ -309,7 +309,7 @@ curl "https://api.mesub.io/v1/purchases?access=pro&from=2026-12-01T00:00:00Z" \
 
 `GET /v1/purchases/:id` answers one purchase, whatever its status, or
 `404 purchase_not_found`. In `@mesub/node`, `mesub.purchases.retrieve(id)`,
-from 0.1.8.
+from 0.2.0.
 
 ```ts
 const purchase = await mesub.purchases.retrieve('cmg1x0pur0001');
