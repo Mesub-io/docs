@@ -17,7 +17,7 @@ offers, so one check covers subscribers and buyers.
 
 ## In short
 
-1. Create the offer, in the dashboard under **Sales**, or with
+1. Create the offer, in the dashboard under **One-time offers**, or with
    `POST /v1/offers`: [lifetime access](#sell-lifetime-access) or
    [a pass](#sell-a-pass). The wallet paid needs an account for its token
    first: see [where the money goes](#where-the-money-goes).
@@ -178,7 +178,7 @@ The access it leaves is removed when nothing else holds it: no plan, no other
 offer, no alias. Once someone paid the offer, or a payment of it is on its
 way, its buyers hold its slug and the edit is refused with
 `offer_access_fixed`: merge the two accesses on the
-[Accesses page](./accesses.mdx#group-accesses) instead.
+[Access page](./accesses.mdx#group-accesses) instead.
 
 The access kind and days can change until the first purchase. After that the
 edit is refused with `offer_terms_fixed`: archive the offer and create
