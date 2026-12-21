@@ -20,7 +20,7 @@ and for a buyer alike.
 - Slugs of plans and accesses share one namespace in a project: an access may
   wear the slug of a plan it holds, never another plan's.
 - Nobody chooses a slug, you included: Mesub derives it from a name.
-- Group two accesses, or take a plan or an offer out, on the **Accesses** page
+- Group two accesses, or take a plan or an offer out, on the **Access** page
   of the dashboard.
 - Read them with [`GET /v1/accesses`](../reference/accesses/list.mdx) and
   [`GET /v1/accesses/:slug`](../reference/accesses/retrieve.mdx).
@@ -108,8 +108,8 @@ Read the slug an access got in the answer that made it, or with
 
 ## Group accesses
 
-Grouping is done in the dashboard: open **Accesses** and merge one access into
-another. A merge has a direction:
+Grouping is done in the dashboard: open the **Access** page and merge one
+access into another. A merge has a direction:
 
 - The access you merge **into** is kept, with its slug and its name.
 - The other leaves the list. Its plans and offers move to the kept access, and
@@ -182,7 +182,7 @@ with its plans" stays set, and does nothing while its new access holds no plan.
 ## Changes an agent prepares
 
 A connected agent can prepare a merge, a plan's take out or a rename, never apply
-it: see [the MCP server](./mcp.mdx). The change waits on the **Accesses**
+it: see [the MCP server](./mcp.mdx). The change waits on the **Access**
 page, with the same preview, until the Owner or an Admin applies or dismisses
 it. It is checked again against the rules when you open it and when you
 apply it. If the accesses moved since and it no longer applies, it turns
