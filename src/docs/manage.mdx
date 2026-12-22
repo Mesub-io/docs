@@ -10,11 +10,11 @@ The [React widget](./react.mdx) covers this with `ManageButton`. Without it,
 each action is two calls from your server with the wallet in between. The API
 key alone changes nothing: only the wallet that pays a subscription can sign.
 
-| To                                            | Build        | Confirm                            | It becomes                      |
-| --------------------------------------------- | ------------ | ---------------------------------- | ------------------------------- |
-| Stop the renewals of a running subscription   | `cancel(id)` | `confirmCancel(id, { signature })` | `cancelled`                     |
-| Take a cancellation back until `resume_until` | `resume(id)` | `confirmResume(id, { signature })` | `active`                        |
-| Close one that is over, and return its rent   | `close(id)`  | `confirmClose(id, { signature })`  | `ended`, `end_reason: "closed"` |
+| To                                            | Build        | Confirm                            | It becomes                         |
+| --------------------------------------------- | ------------ | ---------------------------------- | ---------------------------------- |
+| Stop the renewals of a running subscription   | `cancel(id)` | `confirmCancel(id, { signature })` | `cancelled`                        |
+| Take a cancellation back until `resume_until` | `resume(id)` | `confirmResume(id, { signature })` | `active`, or `trialing` in a trial |
+| Close one that is over, and return its rent   | `close(id)`  | `confirmClose(id, { signature })`  | `ended`, `end_reason: "closed"`    |
 
 Close takes a subscription that was cancelled and whose end has passed, one
 that ended with its plan, and at once one stopped with `stop_reason`
