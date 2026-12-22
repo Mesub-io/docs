@@ -33,7 +33,7 @@ const { subscription, transaction, terms, costs } =
     await mesub.subscriptions.create({
         plan: 'pro',
         wallet, // the wallet that signs and pays
-        external_id: user.id, // optional: your own id for this customer
+        external_id: user.id, // your own id for this customer: always send it if they log in
         email: user.email, // optional: where their notices go
     });
 ```
@@ -45,10 +45,8 @@ answered here is already running out: the one to sign comes at the third step.
 On a plan with a [free trial](./free-trials.mdx#what-your-customer-sees),
 `trial_days` says how long it is, and the transaction takes no payment.
 
-Pass `external_id` when your app has a login: it is how
-[`hasAccess`](./access.mdx) finds this customer later, whichever wallet pays.
-It is also what keeps out a customer [you stop](./stop-a-customer.mdx) when
-they try another wallet.
+Without `external_id`, Mesub knows this customer by their wallet only:
+[what you lose, and which id to send](./quickstart.mdx#send-your-own-customer-id).
 
 <Expandable title="See what create answers">
 

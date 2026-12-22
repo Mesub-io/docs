@@ -15,7 +15,14 @@ This page follows one plan: **10 USDC every 30 days, with a 7-day trial**. Day
 
 ## Before you turn it on
 
-Update both packages and deploy them **before** you give a plan a trial:
+1. **Both packages are up to date and deployed**: the versions are below.
+2. **Every checkout sends your `external_id`**. You need it to
+   [give one trial per person](#one-trial-per-person), and to keep out a
+   customer you stop. [Which id to send](./quickstart.mdx#send-your-own-customer-id).
+3. **Your customers know what their wallet needs**: some SOL, and an account for
+   the plan's token. [The details](#what-your-customer-sees).
+
+The versions a trial needs:
 
 | Package        | Version        |
 | -------------- | -------------- |
@@ -48,9 +55,8 @@ The plan's trial is given **once per wallet**. A wallet that already had a
 subscription to this plan pays at once, even if it closed it.
 
 Mesub counts wallets here, not people. A customer who uses a second wallet
-gets a second trial, with the same `external_id` too. When you know that they
-already had one, [send `trial_days: 0`](#set-the-trial-of-one-customer) for
-them.
+gets a second trial, with the same `external_id` too. Your server can
+[refuse it](#one-trial-per-person).
 
 ### Choose a length
 
@@ -107,6 +113,35 @@ for one is refused with `trial_not_available`: leave `trial_days` out.
 
 The browser can never set a length: the widget's routes send only the plan and
 the wallet.
+
+## One trial per person
+
+Your server can keep the trial for people who never had the plan. Before the
+checkout, look for their past subscriptions by your own id:
+
+```ts
+let subscribedBefore = false;
+for await (const past of mesub.subscriptions.listAll({
+    external_id: user.id,
+    plan: 'pro', // leave it out to count all your plans
+})) {
+    // The day it started. Null: a checkout they never finished.
+    if (past.confirmed_at !== null) subscribedBefore = true;
+}
+
+const trial_days = subscribedBefore ? 0 : undefined; // 0: no trial
+```
+
+Send this `trial_days` with the call above. On your page, say "You already had
+this plan, so you pay 10 USDC now".
+
+- A trial, a paid subscription, a stopped one and a closed one all count. A
+  checkout they never finished does not.
+- A subscription made without `external_id` is not found.
+- Two checkouts opened at the same time, on two wallets, can still get two
+  trials.
+- This needs your own checkout call. With the widget, the plan's trial stays
+  once per wallet.
 
 ## What your customer sees
 
@@ -237,10 +272,8 @@ do not charge a customer who cancelled.
 You can [stop a customer](./stop-a-customer.mdx) during their trial, for
 instance one who abuses it. Choose when their access ends: **Right away**, or
 **At the end of their free trial**. Mesub never charges them, and they cannot
-start another trial of this plan until you let them back.
-
-Give an `external_id` with every checkout. Without it, someone you stopped can
-start a new trial with another wallet.
+start another trial of this plan until you let them back. That holds on every
+wallet when your checkouts send an `external_id`.
 
 When you [let them back](./stop-a-customer.mdx#let-them-back), what they pay
 depends on the day and the wallet:

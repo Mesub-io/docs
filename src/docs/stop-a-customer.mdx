@@ -15,14 +15,9 @@ paid on day 0. You stop them on day 8.
 
 ## Before you start
 
-**Give an `external_id` with every checkout.** It is your own id for the
-customer. With it, a stop keeps them out on every wallet. Without it, Mesub
-knows only their wallet: the same person can subscribe again with another one.
-
-- With [the widget](./react.mdx#set-it-up), return it from `customer`:
-  `{ external_id: req.user.id }`.
-- From your server, send it to
-  [`subscriptions.create`](./subscribe.mdx#in-short).
+**Send an `external_id` with every checkout.** A stop then keeps the customer
+out on every wallet, not only on the one they paid with:
+[how to send it](./quickstart.mdx#send-your-own-customer-id).
 
 If you use the widget, update it first:
 

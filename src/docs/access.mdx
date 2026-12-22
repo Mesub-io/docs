@@ -154,7 +154,9 @@ Name the customer by exactly one of these:
 | `email`       | A support lookup, or a buyer you know by email only | The address given when subscribing or at checkout, never verified by Mesub |
 
 `external_id` is the id you passed when the subscription was created. The
-widget routes pass it for you, from what your `customer` function returns.
+widget routes pass it for you, from what your `customer` function returns. A
+subscription made without it is
+[not found by it](./quickstart.mdx#customers-who-subscribed-before-you-sent-it).
 
 ## Read the answer
 

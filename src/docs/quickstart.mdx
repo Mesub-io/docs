@@ -169,8 +169,9 @@ export class AnalyticsController {
 
 </CodeGroup>
 
-`customer` must come from **a session you verified**, never from what the
-browser sends. When it returns `null`, the routes answer 401. The Next.js and
+Keep the `external_id` in `customer`:
+[it is how Mesub knows your customer](#send-your-own-customer-id). When
+`customer` returns `null`, the routes answer 401. The Next.js and
 NestJS examples use the SDK's guards, which answer 401 and 402 themselves;
 Express has one too, `requirePlan`.
 
@@ -207,6 +208,66 @@ import { SubscribeButton } from '@mesub/react';
 
 </Step>
 </Steps>
+
+## Send your own customer id
+
+Your app already has an id for each user. Send it to Mesub as `external_id`,
+and you can ask about that user by your own id, whichever wallet they pay with.
+
+Mesub sees wallets, not people. Only your id says that two wallets are the same
+person. Here `user_42` subscribes with wallet A, then connects wallet B:
+
+| What happens                 | With `external_id: 'user_42'`       | Without it                                       |
+| ---------------------------- | ----------------------------------- | ------------------------------------------------ |
+| They open your app           | They have access                    | You ask about wallet B: no access, but they paid |
+| You list their subscriptions | One question finds them all         | You must know each wallet                        |
+| You stop them                | They cannot subscribe with B either | They subscribe again with B                      |
+
+The API accepts a checkout without it. Leave it out only if your app has no
+login.
+
+Which id to send:
+
+- **Take it from the session your server verified**, never from what the browser
+  sends. Otherwise anyone can type another customer's id and get their access.
+- **Send an id that never changes**, such as the user's id in your database.
+- **Do not send their email.** When they change it, Mesub no longer finds what
+  they paid for.
+- **Never write a fixed value in your code.** Every customer becomes the same
+  person: one payment gives access to all of them, each one sees the others'
+  subscriptions, and when you stop one, nobody can subscribe to that plan
+  until you let that customer back.
+
+### How Mesub recognizes a customer
+
+| For                                                    | Mesub looks at                                           |
+| ------------------------------------------------------ | -------------------------------------------------------- |
+| Access to a plan, and the list of subscriptions        | The one you ask with: `external_id`, `wallet` or `email` |
+| [A stop](./stop-a-customer.mdx)                        | The wallet, and the `external_id` on any wallet          |
+| [The plan's free trial](./free-trials.mdx#who-gets-it) | The wallet only                                          |
+| [A one-time purchase](./checkout.mdx)                  | The `external_id`, or the `email` when there is none     |
+
+The `email` never keeps anyone out of a plan. It is where their notices go.
+
+### Customers who subscribed before you sent it
+
+A running subscription does not receive your id later, and the API cannot add
+it. If you start sending `external_id` today:
+
+- `hasAccess({ external_id })` answers false for them, though they pay. Keep
+  asking about their wallet too, one they proved is theirs with a signature:
+
+```ts
+const paid =
+    (await mesub.hasAccess({ external_id: user.id }, 'pro')) ||
+    (await mesub.hasAccess({ wallet: user.wallet }, 'pro'));
+```
+
+- The widget does not list their subscription, and Mesub refuses a second one
+  on the same wallet with `already_subscribed`.
+- Stopping that subscription keeps out its wallet only.
+
+Your id is saved with the next subscription they take.
 
 ## Try it
 
