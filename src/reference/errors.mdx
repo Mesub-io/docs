@@ -27,8 +27,10 @@ Every error has the same body:
 | `retryable`  | Whether the same request, sent again unchanged, may succeed later                      |
 | `request_id` | The request's id, as the `Mesub-Request-Id` header says it. Quote it to Mesub support  |
 
-A code may add fields of its own, beside these six: so far only
-`subscription_cancelled` on a subscribe, [below](#a-cancelled-subscription-in-the-way).
+A code may add fields of its own, beside these six: so far
+`subscription_cancelled` on a subscribe, [below](#a-cancelled-subscription-in-the-way),
+and `trial_length_unavailable`, with
+[the nearest lengths](../docs/free-trials.mdx#error-codes).
 
 Branch on `code`, never on `message`. A code is never moved to another status
 or reused, and is renamed only in a new `Mesub-Version`, but new ones are
@@ -123,23 +125,27 @@ and `mint_display_scaled` (400).
 
 ## Subscribing
 
-| `code`                       | Status | When                                                                  |
-| ---------------------------- | ------ | --------------------------------------------------------------------- |
-| `already_subscribed`         | 409    | This wallet already holds this plan                                   |
-| `insufficient_balance`       | 409    | The wallet cannot pay the first period                                |
-| `insufficient_sol`           | 409    | The wallet holds too little SOL for the rent, the fee and its reserve |
-| `approval_too_low`           | 409    | The wallet caps its approval of this token below one payment          |
-| `seat_cap_reached`           | 409    | The project is at its subscriber limit                                |
-| `pending_cap_reached`        | 429    | Too many subscriptions wait for a signature. Retryable                |
-| `payment_pending`            | 409    | This wallet's subscription is `unpaid`: a payment failed              |
-| `subscription_cancelled`     | 409    | This wallet's subscription to this plan is cancelled: see below       |
-| `subscription_stopped`       | 409    | This wallet's subscription stopped after missed payments              |
-| `subscription_terms_changed` | 409    | The plan's terms changed since that subscription stopped              |
-| `comeback_in_flight`         | 409    | A return to this plan may still land. Retryable                       |
-| `comeback_landed`            | 409    | A return to this plan already landed                                  |
-| `comeback_period_rolling`    | 409    | A return while its billing period turns. Retryable                    |
-| `comeback_approval_revoked`  | 409    | A return to a stopped one whose wallet no longer approves the token   |
-| `lifetime_access_held`       | 409    | The customer bought lifetime access to what this plan grants          |
+| `code`                       | Status | When                                                                                     |
+| ---------------------------- | ------ | ---------------------------------------------------------------------------------------- |
+| `already_subscribed`         | 409    | This wallet already holds this plan                                                      |
+| `insufficient_balance`       | 409    | The wallet cannot pay the first period. On a free trial: it has no account for the token |
+| `insufficient_sol`           | 409    | The wallet holds too little SOL for the rent, the fee and its reserve                    |
+| `approval_too_low`           | 409    | The wallet caps its approval of this token below one payment                             |
+| `seat_cap_reached`           | 409    | The project is at its subscriber limit                                                   |
+| `pending_cap_reached`        | 429    | Too many subscriptions wait for a signature. Retryable                                   |
+| `payment_pending`            | 409    | This wallet's subscription is `unpaid`: a payment failed                                 |
+| `subscription_cancelled`     | 409    | This wallet's subscription to this plan is cancelled: see below                          |
+| `subscription_stopped`       | 409    | This wallet's subscription stopped after missed payments                                 |
+| `subscription_terms_changed` | 409    | The plan's terms changed since that subscription stopped                                 |
+| `comeback_in_flight`         | 409    | A return to this plan may still land. Retryable                                          |
+| `comeback_landed`            | 409    | A return to this plan already landed                                                     |
+| `comeback_period_rolling`    | 409    | A return while its billing period turns. Retryable                                       |
+| `comeback_approval_revoked`  | 409    | A return to a stopped one whose wallet no longer approves the token                      |
+| `lifetime_access_held`       | 409    | The customer bought lifetime access to what this plan grants                             |
+| `trial_client_outdated`      | 409    | The plan has a free trial, and the caller does not say it can show one                   |
+| `trial_length_unavailable`   | 400    | The free trial leaves no room for a retry, or ends too late for the plan                 |
+| `trial_not_available`        | 409    | `trial_days` was asked for a wallet that comes back                                      |
+| `stopped_by_merchant`        | 409    | The merchant stopped this customer. Only they can let them back in                       |
 
 ### A cancelled subscription in the way
 
@@ -165,7 +171,7 @@ the body, the `SubscribeConflict` schema. No other code carries them.
 | Field             | What it says                                                                                    |
 | ----------------- | ----------------------------------------------------------------------------------------------- |
 | `subscription_id` | The cancelled subscription in the way, when it is this customer's. `null` otherwise             |
-| `can_resume`      | `true` while it still grants access: resume it. Always `false` when the id is `null`            |
+| `can_resume`      | `true` while it can be resumed: resume it. Always `false` when the id is `null`                 |
 | `closable_from`   | When it can be closed, while that is ahead. `null` when it can close now, resumes, or has no id |
 
 The id is given only for the customer this subscribe is for: the same
@@ -226,15 +232,17 @@ sign it, and sign the terms again if `terms.message` changed.
 
 ## Managing
 
-| `code`                       | Status | When                                                                |
-| ---------------------------- | ------ | ------------------------------------------------------------------- |
-| `subscription_not_found`     | 404    | No subscription of your project under that id                       |
-| `subscription_not_active`    | 409    | Cancel: it is not `active`, `unpaid` or `stopped`                   |
-| `subscription_not_cancelled` | 409    | Resume or close: nothing cancelled it. Cancel a `stopped` one first |
-| `subscription_ended`         | 409    | Resume: the paid period is over                                     |
-| `close_too_early`            | 409    | Close: its end has not passed yet                                   |
-| `subscription_not_on_chain`  | 409    | It is closed already                                                |
-| `nothing_to_confirm`         | 400    | A confirm before any transaction was built                          |
+| `code`                       | Status | When                                                                                                        |
+| ---------------------------- | ------ | ----------------------------------------------------------------------------------------------------------- |
+| `subscription_not_found`     | 404    | No subscription of your project under that id                                                               |
+| `subscription_not_active`    | 409    | Cancel: it is not `trialing`, `active`, `unpaid` or `stopped`                                               |
+| `subscription_not_cancelled` | 409    | Resume or close: nothing cancelled it. Cancel a `stopped` one first                                         |
+| `subscription_ended`         | 409    | Resume: the paid period or the free trial is over                                                           |
+| `stopped_by_merchant`        | 409    | Resume: the merchant stopped it                                                                             |
+| `resume_undated`             | 409    | Resume: resumed around the end of its free trial, and Mesub does not know yet if it came in time. Retryable |
+| `close_too_early`            | 409    | Close: its end has not passed yet                                                                           |
+| `subscription_not_on_chain`  | 409    | It is closed already                                                                                        |
+| `nothing_to_confirm`         | 400    | A confirm before any transaction was built                                                                  |
 
 ## Retrying a payment
 

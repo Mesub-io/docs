@@ -17,8 +17,9 @@ needs a signature, and never disconnects one.
 ## Set it up
 
 Mount the routes on your server, after your own login. The widget calls them
-and nothing else. `@mesub/react` 0.1.x works with the routes of `@mesub/node`
-0.1.x: upgrade both to the same minor together.
+and nothing else. `@mesub/react` 0.2.x works with the routes of `@mesub/node`
+0.2.0 and later. A plan with a [free trial](./free-trials.mdx) needs
+`@mesub/node` 0.3.0.
 
 <CodeGroup>
 
@@ -129,6 +130,9 @@ to the receipt:
 4. Two approvals: the terms, then the first payment.
 5. The receipt, once the payment landed. `onSubscribed` fires then.
 
+On a [free trial](./free-trials.mdx#what-your-customer-sees), the second
+approval takes no payment, and `onSubscribed` gets a `trialing` subscription.
+
 The window shows the plan's token and its dollar value by itself, from
 [what Mesub knows of the token](./subscribe.mdx#show-the-plan-and-its-token):
 with the widget there is nothing to do.
@@ -165,8 +169,8 @@ now. Leave `plan` out to open their live subscription whatever its plan.
 
 | The subscription is                                                    | It allows |
 | ---------------------------------------------------------------------- | --------- |
-| running (`active`, `unpaid`, `stopped`)                                | Cancel    |
-| `cancelled`, with access still running                                 | Resume    |
+| running (`trialing`, `active`, `unpaid`, `stopped`)                    | Cancel    |
+| `cancelled`, until `resume_until`                                      | Resume    |
 | `closable: true` (ended, cancelled and past its end, stopped for good) | Close     |
 
 The exception: a `stopped` one whose `stop_reason` is `authority_closed` has

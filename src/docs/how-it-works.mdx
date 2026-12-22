@@ -161,7 +161,9 @@ hook.
 ### Cancelling
 
 Cancelling sets `expires_at_ts` to the end of the period already paid: access
-runs until then, and no further charge can land. The customer signs it, through
+runs until then, and no charge can land for a later period. After a
+[free trial](./free-trials.mdx#what-you-can-promise) the plan's owner can still
+take one payment until that date. The customer signs it, through
 your site or directly against the program. Resuming before that date clears it.
 Closing the delegation afterwards returns its rent.
 

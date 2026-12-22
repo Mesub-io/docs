@@ -24,6 +24,7 @@ how to build on it.
 | React widget                   | The subscribe, manage and buy buttons of `@mesub/react`                      |
 | Subscribe from your server     | Create, sign in the browser, submit, without the widget                      |
 | Manage from your server        | Cancel, resume, close, and a subscription's payments                         |
+| Free trials                    | Package versions, the charge dates, cancelling, stopping, webhooks, errors   |
 | Sell access once               | Offers paid once: lifetime or a pass, created, edited, archived, reactivated |
 | Plans and offers in one access | One slug for plans and offers, a plan declined into passes and lifetime      |
 | Checkout links                 | A link per customer, what the buyer pays with the fee, reading purchases     |

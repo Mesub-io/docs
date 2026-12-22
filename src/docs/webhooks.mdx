@@ -218,23 +218,26 @@ A handler running on your machine needs a public URL. A tunnel such as
 
 ## Events
 
-| Event                           | Sent when                                               |
-| ------------------------------- | ------------------------------------------------------- |
-| `subscription.created`          | The first payment landed                                |
-| `subscription.renewal_upcoming` | A renewal is near, and whether it can pay               |
-| `subscription.renewed`          | A period was paid                                       |
-| `subscription.payment_failed`   | A charge missed                                         |
-| `subscription.stopped`          | Mesub stopped charging after missed payments            |
-| `subscription.cancelled`        | The customer cancelled; access runs to the period's end |
-| `subscription.resumed`          | A cancellation was undone                               |
-| `subscription.ended`            | It is over; `data.end_reason` says why                  |
-| `subscription.expired`          | A checkout was started and never signed                 |
-| `subscription.paused`           | A seat was parked over the tier's limit                 |
-| `subscription.unpaused`         | A parked seat is back                                   |
-| `subscription.access_granted`   | Access started, and was off just before                 |
-| `subscription.access_revoked`   | Access ended, and was on just before                    |
-| `purchase.paid`                 | A one-time purchase was paid                            |
-| `test`                          | Sent by hand, from the dashboard or a connected agent   |
+| Event                              | Sent when                                                              |
+| ---------------------------------- | ---------------------------------------------------------------------- |
+| `subscription.created`             | It landed: paid, or `trialing` in a free trial                         |
+| `subscription.renewal_upcoming`    | A renewal is near, and whether it can pay                              |
+| `subscription.renewed`             | A period was paid                                                      |
+| `subscription.payment_failed`      | A charge missed                                                        |
+| `subscription.stopped`             | Charging stopped; `data.stop_reason` says why                          |
+| `subscription.cancelled`           | The customer cancelled; access runs to the period's end                |
+| `subscription.resumed`             | A cancellation was undone                                              |
+| `subscription.ended`               | It is over; `data.end_reason` says why                                 |
+| `subscription.expired`             | A checkout was started and never signed                                |
+| `subscription.paused`              | A seat was parked over the tier's limit                                |
+| `subscription.unpaused`            | A parked seat is back                                                  |
+| `subscription.trial_ending`        | A free trial ends in three days, and whether its first charge can pay  |
+| `subscription.trial_converted`     | The first payment after a free trial landed                            |
+| `subscription.trial_not_converted` | A free trial is over with no payment to come; `detail.reason` says why |
+| `subscription.access_granted`      | Access started, and was off just before                                |
+| `subscription.access_revoked`      | Access ended, and was on just before                                   |
+| `purchase.paid`                    | A one-time purchase was paid                                           |
+| `test`                             | Sent by hand, from the dashboard or a connected agent                  |
 
 Mesub may add a type later: keep a default branch. The reference has
 [one page per event](../reference/webhooks/overview.mdx), with its payload.
@@ -448,8 +451,9 @@ own transaction paid:
 }
 ```
 
-It is null when the subscription landed in a period paid only in part, which
-the next charge collects, and absent on events written before Mesub added it.
+It is null at the start of a [free trial](./free-trials.mdx#webhooks), and
+when the subscription landed in a period paid only in part, which the next
+charge collects. It is absent on events written before Mesub added it.
 
 `amount` is what the subscriber paid. `amount_received` is what your wallet
 got: less on a Token-2022 token with a transfer fee, the same on any other.
@@ -515,7 +519,9 @@ dashboard: an endpoint created before it existed does not get it by itself. Mesu
 subscription carries an email.
 
 It is never sent for a charge that cannot happen. A subscription in the last
-period of a plan with an end date has no renewal: no event, and no mail.
+period of a plan with an end date has no renewal: no event, and no mail. The
+first charge after a free trial is told by `subscription.trial_ending` instead,
+with the same `detail`.
 
 ## At a plan's end
 
