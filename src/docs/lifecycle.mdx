@@ -119,7 +119,7 @@ stays once the subscription is `cancelled` or `ended`.
 | `out_of_retries`        | Every retry of the missed payment failed                           | [Come back](#coming-back), or cancel then close |
 | `retry_deadline_passed` | On Free, the last day to pay the missed payment passed             | Come back, or cancel then close                 |
 | `authority_closed`      | The wallet closed its authorisation for good. Nobody can charge it | Close it at once (`closable` is true)           |
-| `merchant`              | You [stopped it](./free-trials.mdx#stop-a-subscription-yourself)   | Contact you: only you can let them back in      |
+| `merchant`              | You [stopped it](./stop-a-customer.mdx)                            | Contact you: only you can let them back         |
 | `trial_over`            | Resumed in the wallet after its free trial had ended               | Come back, or cancel then close                 |
 
 One stopped with `authority_closed` cannot come back: the customer closes it,

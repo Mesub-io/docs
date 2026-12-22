@@ -1,0 +1,199 @@
+---
+$schema: https://holocron.so/frontmatter.json
+title: "Stop a customer, and let them back"
+sidebarTitle: Stop a customer
+description: "Stop charging one customer, from the dashboard or your server. Choose when their access ends, and let them subscribe again later."
+icon: "lucide:user-x"
+---
+
+You can stop one customer at any time, on a plan with or without a free trial.
+Mesub charges them nothing more, and they cannot subscribe to that plan again
+until you let them.
+
+This page follows one customer: they pay **10 USDC every 30 days**, and they
+paid on day 0. You stop them on day 8.
+
+## Before you start
+
+**Give an `external_id` with every checkout.** It is your own id for the
+customer. With it, a stop keeps them out on every wallet. Without it, Mesub
+knows only their wallet: the same person can subscribe again with another one.
+
+- With [the widget](./react.mdx#set-it-up), return it from `customer`:
+  `{ external_id: req.user.id }`.
+- From your server, send it to
+  [`subscriptions.create`](./subscribe.mdx#in-short).
+
+If you use the widget, update it first:
+
+| Before you          | `@mesub/react` | With an older one                                               |
+| ------------------- | -------------- | --------------------------------------------------------------- |
+| Stop a customer     | 0.2.0 or later | They read "Stopped after missed payments"                       |
+| Let a customer back | 0.2.1 or later | They read "Sign and pay 10 USDC" even when nothing is due today |
+
+## Stop them
+
+Choose when their access ends:
+
+| `access`     | In the dashboard                           | Their access ends | They lose         |
+| ------------ | ------------------------------------------ | ----------------- | ----------------- |
+| `period_end` | **At the end of the period they paid for** | Day 30            | Nothing           |
+| `now`        | **Right away**                             | Day 8             | 22 days they paid |
+
+**In the dashboard**, open **Subscriptions**, open theirs, and press **Stop
+the subscription**.
+
+**From your server**, call the API with the subscription's id:
+
+```ts
+const response = await fetch(
+    `https://api.mesub.io/v1/subscriptions/${subscriptionId}/stop`,
+    {
+        method: 'POST',
+        headers: {
+            Authorization: `Bearer ${process.env.MESUB_API_KEY}`,
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ access: 'period_end' }), // or 'now'
+    },
+);
+const { subscription, cut } = await response.json();
+```
+
+The subscription turns `stopped`, with `stop_reason` `merchant`.
+
+### Refund the days you cut
+
+Mesub refunds nothing. After a stop with `now`, `cut` says which days you
+took. To refund them, send the tokens yourself:
+
+```json
+{
+    "cut": {
+        "kind": "paid",
+        "from": "2026-01-09T10:00:00.000Z",
+        "until": "2026-01-31T10:00:00.000Z"
+    }
+}
+```
+
+`kind` is `trial` for days of a free trial, which nobody paid for. `cut` is
+null when the stop took no days.
+
+### Ask them to cancel
+
+A stop does not close the subscription on Solana. It stays open until the
+customer cancels it, and until then the wallet that owns the plan can still
+charge them. That wallet is yours: do not use it.
+
+Ask the customer to cancel, then to close the subscription, which returns
+their deposit. When you gave their `email`, Mesub writes to them.
+
+### Good to know
+
+- **A late customer loses access at once**, with `period_end` too: they have no
+  paid day left.
+- **You can stop them again to end their access sooner**: `now` after
+  `period_end`. The other way round changes nothing.
+- **A stop is for one plan.** They can still subscribe to your other plans.
+- **A payment can land just after your stop**, if the customer had already
+  signed a checkout. You then receive
+  [a second `subscription.stopped`](#a-second-stop-for-one-customer).
+
+## Let them back
+
+**In the dashboard**, open the stopped subscription and press **Let them come
+back**.
+
+**From your server**, call `reopen`, with no body:
+
+```ts
+await fetch(`https://api.mesub.io/v1/subscriptions/${subscriptionId}/reopen`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${process.env.MESUB_API_KEY}` },
+});
+```
+
+Nothing starts by itself. The customer goes to your page and subscribes again.
+The widget works as it is.
+
+With the same wallet, they keep the days they paid for, even after a stop with
+`now`:
+
+| They come back                            | They pay now | Next charge |
+| ----------------------------------------- | ------------ | ----------- |
+| Day 20, same wallet                       | Nothing      | Day 30      |
+| Day 20, another wallet                    | 10 USDC      | Day 50      |
+| Day 40, same wallet, never cancelled      | 10 USDC      | Day 60      |
+| Day 40, same wallet, cancelled and closed | 10 USDC      | Day 70      |
+
+On the third line, the subscription is still open on Solana, where a period
+runs from day 30 to day 60. The payment is for that one. The terms the customer
+signs give the date.
+
+A plan with a free trial has
+[its own table](./free-trials.mdx#stop-a-customer-in-their-trial).
+
+You let them back to this plan only, on all the wallets of their
+`external_id`. It lasts until they come back, or until you stop them again.
+
+### On a page of your own
+
+When they pay nothing now, the checkout says so: `no_charge_until` is the date
+of their next charge. Write "No payment now" and that date, not a price. It is
+null when they pay.
+
+You can also let them back and create their checkout in one call. Add
+`reopen: true` to the body of `POST /v1/subscriptions`. The stop then ends
+when that checkout lands: left unsigned, it changes nothing. Decide it on your
+server, never from what a browser sends.
+
+## Webhooks
+
+| What happens                        | Events                                                                             |
+| ----------------------------------- | ---------------------------------------------------------------------------------- |
+| You stop them with `now`            | `subscription.stopped`, `subscription.access_revoked`                              |
+| You stop them with `period_end`     | `subscription.stopped`, then `subscription.access_revoked` on day 30               |
+| They come back                      | `subscription.created` and `subscription.access_granted`, about a new subscription |
+| The same, before their access ended | The two above, and `subscription.access_revoked` about the old one                 |
+
+**On the last line, `access_revoked` and `access_granted` can reach you in any
+order.** On another wallet, the old one keeps its access and is revoked on day
+30. They are about two subscriptions, so store the access of each one by
+`data.id`: the customer has access while one of theirs does. Or ask
+[`hasAccess`](./access.mdx), which already does this.
+
+When nothing was paid, `detail.first_payment` of `subscription.created` is
+null.
+
+### A second stop for one customer
+
+You stop a customer once, and receive `subscription.stopped` twice. The second
+is about another subscription, with another `data.id`. The customer had signed
+its checkout just before your stop, and the payment landed after.
+
+Mesub charges it once, 10 USDC here, and never again. Its
+`subscription.created` comes with it, and `detail.first_payment` says what was
+paid. The customer has access until `data.access_until`. To end it sooner, stop
+that `data.id` with `now`.
+
+## Refusals
+
+When you stop, or let back:
+
+| `code`                     | Status | What Mesub says                                                                                     | What to do                                                               |
+| -------------------------- | ------ | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `subscription_not_found`   | 404    | This subscription does not exist.                                                                   | Check the id, and that the API key is of the same project                |
+| `pull_running`             | 409    | This subscription is being charged or stopped right now. Stop the subscription again in 30 seconds. | Send it again after `Retry-After`                                        |
+| `subscription_not_active`  | 409    | This subscription is over already, so there is nothing to stop.                                     | Nothing. If they came back with a new subscription, stop that one        |
+| `subscription_not_stopped` | 409    | You did not stop this subscription, so its customer is not kept out by it.                          | Nothing. A customer stopped after missed payments subscribes again alone |
+
+When the customer subscribes. Nothing was charged:
+
+| `code`                 | Status | What Mesub says                                                                                                                 | What to do                                                                      |
+| ---------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `stopped_by_merchant`  | 409    | The merchant stopped this subscription, so you cannot start it again yourself. Contact them to come back.                       | [Let them back](#let-them-back), if you want them back                          |
+| `comeback_in_flight`   | 409    | A transaction for this subscription may still land. Ask again in a minute.                                                      | Wait a minute: Mesub checks whether a checkout signed before your stop was paid |
+| `subscription_stopped` | 409    | You already paid for this plan until Feb 7, 2026, 10:00 UTC. Subscribe again from then, so you do not pay for those days twice. | Subscribe again from that date. The old subscription is over on Solana          |
+
+[Errors](../reference/errors.mdx) lists every code of the API.

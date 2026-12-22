@@ -67,7 +67,9 @@ app.use(
 
 Every subscription created through these routes is tied to the customer your
 `customer` function returns, whatever the browser sends. `email` is optional:
-it is where the customer's notices go. `plans: ['pro', 'team']` keeps the
+it is where the customer's notices go. Always return an `external_id` when your
+site has a login: without it, a customer [you stop](./stop-a-customer.mdx) can
+subscribe again with another wallet. `plans: ['pro', 'team']` keeps the
 widget to those plans.
 
 The routes keep their calls to Mesub few. A plan is read from your project's

@@ -116,7 +116,8 @@ Each is thrown as a `MesubError`. `apiCode` says which:
 | `subscription_cancelled`     | `cancel`: it was cancelled already                                                                                        |
 | `subscription_not_cancelled` | `resume` or `close`: nothing cancelled it. Cancel a `stopped` one first                                                   |
 | `subscription_ended`         | `resume`: the paid period or the free trial is over. Subscribe again                                                      |
-| `stopped_by_merchant`        | `resume`: you stopped it. Only you can [let them back in](./free-trials.mdx#let-them-back-in)                             |
+| `stopped_by_merchant`        | `resume`: you stopped it. Only you can [let them back](./stop-a-customer.mdx#let-them-back)                               |
+| `subscription_stopped`       | `resume`: they resumed after their free trial had ended, or you stopped them, then let them back. They subscribe again    |
 | `resume_undated`             | `resume`: resumed around the end of its free trial, and Mesub does not know yet if it came in time. Ask again in a moment |
 | `plan_removed`               | `resume`: its plan is gone                                                                                                |
 | `plan_replaced`              | `resume`: another plan stands at its address                                                                              |

@@ -24,7 +24,7 @@ Update both packages and deploy them **before** you give a plan a trial:
 
 With an older one, nobody new can subscribe to that plan. Mesub refuses the
 checkout with `trial_client_outdated`, and charges nothing in place of the
-trial.
+trial. The dashboard names both versions again before it saves a trial.
 
 If you call the REST API without `@mesub/node`, send
 `Mesub-Client-Features: trial` on
@@ -37,36 +37,48 @@ Check your webhook handler too: `subscription.created` no longer means
 
 ## Turn it on
 
-In the dashboard, set the plan's free trial, in days. New subscribers get it
-from then on. Running subscriptions do not change. The plan answers it as
-`trial_days`, null without a trial.
+In the dashboard, open the plan and find **Free trial**, in its **Settings**
+tab. Press **Add a free trial**, type the days, then **Save the trial**. New
+subscribers get it from then on. Running subscriptions do not change. The plan
+answers it as `trial_days`, null without a trial.
 
-Some wallets get no trial, and pay at once:
+### Who gets it
 
-- A wallet that already had a subscription to this plan, even a closed one.
-- A wallet that comes back to a stopped subscription.
+The plan's trial is given **once per wallet**. A wallet that already had a
+subscription to this plan pays at once, even if it closed it.
+
+Mesub counts wallets here, not people. A customer who uses a second wallet
+gets a second trial, with the same `external_id` too. When you know that they
+already had one, [send `trial_days: 0`](#set-the-trial-of-one-customer) for
+them.
 
 ### Choose a length
 
-There is no maximum. The first charge needs room for one retry before the
-current billing period ends on Solana. Those periods start on day 0 and last
-as long as the plan's. For a plan of 30 days that waits one day between tries:
+A trial lasts 730 days at most. Its first charge also needs room for one retry
+before the current billing period ends on Solana. Those periods start on day 0
+and last as long as the plan's. For a plan of 30 days that waits one day between tries:
 
 | Trial                        | Allowed |
 | ---------------------------- | ------- |
 | 7, 14, 28, 30, 37 or 60 days | Yes     |
 | 29 or 59 days                | No      |
 
-A plan of 24 hours takes any length. A trial that ends too late for the plan's
-end date is refused. Both refusals are `trial_length_unavailable`, with the
+A plan of 24 hours takes any length up to 730 days. A trial that ends too late for the plan's
+end date is refused. These refusals are `trial_length_unavailable`, with the
 nearest lengths that work.
 
-### Set the trial of one checkout
+### Set the trial of one customer
 
-`trial_days` in the body of `POST /v1/subscriptions` replaces the plan's
-trial for that checkout. `0` means no trial. `subscriptions.create` of
-`@mesub/node` 0.3.0 does not send this field, so call the API from your
-server:
+Send `trial_days` when you create their checkout, from your server:
+
+| `trial_days` | What this customer gets              |
+| ------------ | ------------------------------------ |
+| Left out     | The plan's trial, once per wallet    |
+| `14`         | 14 free days, whatever the plan says |
+| `0`          | No trial: they pay 10 USDC now       |
+
+`subscriptions.create` of `@mesub/node` 0.3.0 does not send this field, so
+call the API:
 
 ```ts
 const response = await fetch('https://api.mesub.io/v1/subscriptions', {
@@ -80,14 +92,21 @@ const response = await fetch('https://api.mesub.io/v1/subscriptions', {
         plan: 'pro',
         wallet, // the wallet that signs
         external_id: user.id,
-        trial_days: 14,
+        trial_days: user.invited ? 14 : undefined, // undefined: the plan's trial
     }),
 });
 ```
 
-A length you ask for here is given even to a wallet that had this plan
-before, once its old subscription is closed. The browser can never set it: the
-widget's routes send only the plan and the wallet.
+**Do not send the same length for everybody.** Mesub gives the length you ask
+for each time you ask. With `trial_days: 14` on every checkout, a customer can
+close their subscription, subscribe again, and get 14 more free days. Send it
+only for the customers you choose, and leave it out once they have subscribed.
+
+A wallet that comes back to a stopped subscription cannot get a trial. Asking
+for one is refused with `trial_not_available`: leave `trial_days` out.
+
+The browser can never set a length: the widget's routes send only the plan and
+the wallet.
 
 ## What your customer sees
 
@@ -213,56 +232,34 @@ still take one payment until the current billing period ends, day 30 here. The
 same is true of a cancellation on day 33, until day 60. That wallet is yours:
 do not charge a customer who cancelled.
 
-## Stop a subscription yourself
+## Stop a customer in their trial
 
-You can stop a customer's subscription, in its trial or later. You choose when
-their access ends: now, or at the end of the trial or of the period they
-paid for. An `unpaid` one ends now. Asked again, a stop can only end the
-access sooner.
+You can [stop a customer](./stop-a-customer.mdx) during their trial, for
+instance one who abuses it. Choose when their access ends: **Right away**, or
+**At the end of their free trial**. Mesub never charges them, and they cannot
+start another trial of this plan until you let them back.
 
-The subscription turns `stopped` with `stop_reason` `merchant`, and Mesub
-charges nothing more. If the customer then cancels or closes it, the reason
-stays.
+Give an `external_id` with every checkout. Without it, someone you stopped can
+start a new trial with another wallet.
 
-The customer cannot come back alone. A resume or a new checkout is refused
-with `stopped_by_merchant`, for that wallet and for the same `external_id`.
+When you [let them back](./stop-a-customer.mdx#let-them-back), what they pay
+depends on the day and the wallet:
 
-Ask them to cancel, then to close it for their deposit. Until they cancel, the
-wallet that owns the plan can still charge them on Solana.
+| You stopped them     | They come back        | They pay now | Next charge |
+| -------------------- | --------------------- | ------------ | ----------- |
+| Day 3, in the trial  | Day 5, same wallet    | Nothing      | Day 7       |
+| Day 3, in the trial  | Day 5, another wallet | Nothing      | Day 12      |
+| Day 8, paid on day 7 | Day 20, same wallet   | Nothing      | Day 37      |
+| Day 8, paid on day 7 | Day 40, same wallet   | 10 USDC      | Day 70      |
 
-### Let them back in
+On the second line, the other wallet gets a trial of its own: the plan's trial
+is once per wallet. To have them pay at once instead, create that checkout
+from your server with `trial_days: 0`.
 
-Create the checkout from your server with `reopen: true`. The widget's routes
-never send it, and neither does `subscriptions.create` of `@mesub/node` 0.3.0:
-
-```ts
-const response = await fetch('https://api.mesub.io/v1/subscriptions', {
-    method: 'POST',
-    headers: {
-        Authorization: `Bearer ${process.env.MESUB_API_KEY}`,
-        'Content-Type': 'application/json',
-        'Mesub-Client-Features': 'trial',
-    },
-    body: JSON.stringify({
-        plan: 'pro',
-        wallet,
-        external_id: user.id,
-        reopen: true,
-    }),
-});
-```
-
-The customer signs it, and it makes a new subscription. While what they held
-is not over, they pay nothing now and keep their dates:
-
-| Stopped             | Let back in | Paid now | Next charge |
-| ------------------- | ----------- | -------- | ----------- |
-| Day 3, in the trial | Day 5       | Nothing  | Day 7       |
-| Day 8, paid on 7    | Day 20      | Nothing  | Day 37      |
-| Day 8, paid on 7    | Day 40      | 10 USDC  | Day 70      |
-
-The stop is lifted once that checkout lands. A checkout left unsigned lifts
-nothing.
+One case waits. The customer paid on day 7, you stopped them with `now`, and
+they closed the subscription on day 30. The days they paid for run to day 37:
+until then a new checkout is refused with `subscription_stopped`, so that they
+do not pay for those days twice.
 
 ## Webhooks
 
@@ -307,36 +304,50 @@ branch:
 | `plan_ended`, `plan_removed`, `plan_replaced` | The plan is over, deleted or replaced       |
 | `closed_elsewhere`                            | The subscription was closed outside Mesub   |
 
-A customer you stopped then let back in has two subscriptions. To count
-trials, leave out the lost trial of the first: `detail.previous_id` on the
-second's `created` names it.
+A customer you stopped then let back has two subscriptions. To count trials,
+leave out the lost trial of the first: `detail.previous_id` on the second's
+`created` names it when they kept their wallet.
+
+[Stop a customer](./stop-a-customer.mdx#webhooks) says what a stop and a
+return send, and why you can receive `subscription.stopped` twice.
 
 ## Error codes
 
-Refusals, on [any error's body](../reference/errors.mdx). Mesub signed and
-charged nothing:
+What a trial adds to the refusals of [any checkout](../reference/errors.mdx#subscribing).
+Nothing was signed or charged:
 
-| `code`                     | Status | When                                                                 | What to do                                                                 |
-| -------------------------- | ------ | -------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `trial_client_outdated`    | 409    | The caller does not say it can show a trial                          | [Update both packages](#before-you-turn-it-on)                             |
-| `trial_length_unavailable` | 400    | The length leaves no room for a retry, or ends too late for the plan | Use `shorter_trial_days` or `longer_trial_days` of the body, when not null |
-| `trial_not_available`      | 409    | `trial_days` asked for a wallet that comes back to its subscription  | Ask again without a trial                                                  |
-| `insufficient_balance`     | 409    | On a trial: the wallet has no account for the plan's token           | The customer receives any amount of the token, then tries again            |
-| `stopped_by_merchant`      | 409    | You stopped this customer                                            | Send `reopen: true` if you want them back                                  |
-| `subscription_ended`       | 409    | A resume after the trial's end, or in its last minutes               | Subscribe again once it has ended                                          |
-| `resume_undated`           | 409    | A resume whose date Mesub does not know yet. Retryable               | Nothing to sign: ask again in a moment                                     |
+| `code`                     | Status | What Mesub says                                                                                                                                                | What to do                                                                  |
+| -------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `trial_client_outdated`    | 409    | This app cannot start this plan's free trial yet, so nothing was signed or charged. Contact the merchant.                                                      | [Update both packages](#before-you-turn-it-on)                              |
+| `trial_length_unavailable` | 400    | A 29-day trial ends too close to the end of a billing period on Solana to retry a failed first charge. Use 28 or 30 days.                                      | Use `shorter_trial_days` or `longer_trial_days` of the body, when not null  |
+| `trial_length_unavailable` | 400    | A 731-day trial is too long: a free trial lasts 730 days at most. Use 730 days.                                                                                | The same                                                                    |
+| `trial_length_unavailable` | 400    | A 37-day trial ends too late: this plan ends before its first charge. Use 30 days.                                                                             | The same                                                                    |
+| `trial_not_available`      | 409    | This wallet comes back to a subscription it already had, so it cannot start a free trial. Ask again without a trial.                                           | Leave `trial_days` out                                                      |
+| `plan_sunset`              | 409    | This plan takes no new subscribers right now, because its free trial is not available. You were not charged. Contact the merchant to know when it opens again. | Remove the plan's trial to take new subscribers, who then pay at once       |
+| `insufficient_balance`     | 409    | This wallet has no account for this plan's token yet, so its free trial cannot start. Receive any amount of that token in this wallet, then try again.         | The customer receives any amount of the token                               |
+| `stopped_by_merchant`      | 409    | The merchant stopped this subscription, so you cannot start it again yourself. Contact them to come back.                                                      | [Let them back](./stop-a-customer.mdx#let-them-back), if you want them back |
+
+On a resume:
+
+| `code`                 | Status | What Mesub says                                                                                                                                        | What to do                             |
+| ---------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------- |
+| `subscription_ended`   | 409    | Your free trial has ended, so this subscription cannot be resumed. Subscribe again to come back.                                                       | The customer subscribes again          |
+| `subscription_stopped` | 409    | You resumed this subscription in your wallet, but its free trial is over: it is stopped and nothing is charged. Subscribe again to come back.          | The customer subscribes again          |
+| `resume_undated`       | 409    | We cannot tell yet whether this resume landed before the free trial ended, so the subscription stays cancelled for now. Mesub checks again on its own. | Nothing to sign: ask again in a moment |
 
 `@mesub/node` reads the two lengths as `shorterTrialDays` and
 `longerTrialDays` on the `MesubError`.
 
 `submit` and the confirmations answer a `reason_code` beside the
-subscription instead:
+subscription instead. The customer signed, and Mesub is telling you what came
+of it:
 
-| `reason_code`      | On              | What it means                                                                                      | What to do                                                            |
-| ------------------ | --------------- | -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| `trial_unverified` | `submit`        | The trial is on Solana, and Mesub could not read when it started. The subscription stays `pending` | Submit the same body again in a moment. Never start a second checkout |
-| `trial_over`       | `confirmResume` | The resume landed after the trial's end. The subscription is `stopped`                             | Subscribe again                                                       |
-| `resume_undated`   | `confirmResume` | Mesub does not know yet whether the resume came in time. It stays `cancelled`                      | Confirm again in a moment. Mesub also checks on its own               |
+| `reason_code`       | On              | What it means                                                                                              | What to do                                                            |
+| ------------------- | --------------- | ---------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `trial_unverified`  | `submit`        | The trial is on Solana, and Mesub could not read when it started. The subscription stays `pending`         | Submit the same body again in a moment. Never start a second checkout |
+| `return_unverified` | `submit`        | The customer came back after a trial or a stop, and Mesub could not read the dates yet. It stays `pending` | The same. Never ask them to pay again                                 |
+| `trial_over`        | `confirmResume` | The resume landed after the trial's end. The subscription is `stopped`                                     | Subscribe again                                                       |
+| `resume_undated`    | `confirmResume` | Mesub does not know yet whether the resume came in time. It stays `cancelled`                              | Confirm again in a moment. Mesub also checks on its own               |
 
 ## Test it
 

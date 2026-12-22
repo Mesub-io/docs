@@ -404,6 +404,13 @@ Mesub's when access changed, rather than missed by the customer: see
 `detail.access_until` is the date access ended, null when it ended with no date
 of its own, such as a stop. Both may be absent on older events.
 
+Keep one row per subscription, by `data.id`, never one per customer. The
+customer has access while one of their rows does. A customer
+[you let back](./stop-a-customer.mdx#webhooks) before their days are over gets
+`access_revoked` for the old subscription and `access_granted` for the new one
+together. The two can arrive in any order, and `sequence` does not order them:
+it counts the events of one subscription.
+
 ### When you also sell once
 
 The access events speak for one subscription, never for a purchase. A
@@ -451,8 +458,8 @@ own transaction paid:
 }
 ```
 
-It is null at the start of a [free trial](./free-trials.mdx#webhooks), and
-when the subscription landed in a period paid only in part, which the next
+It is null at the start of a [free trial](./free-trials.mdx#webhooks), when you
+let back a customer who had days left, and when the subscription landed in a period paid only in part, which the next
 charge collects. It is absent on events written before Mesub added it.
 
 `amount` is what the subscriber paid. `amount_received` is what your wallet

@@ -137,7 +137,7 @@ there below one you have already read, so don't stop at the first id you know:
 
 `subscription.created` carries `detail.first_payment`: the `amount`, `mint`
 and `signature` of the first transfer. It is null when nothing was paid at the
-start, as in a free trial, or when the subscription landed in a period paid
+start, as in a free trial or for a customer you let back with days left, or when the subscription landed in a period paid
 only in part, which the next charge collects. It is absent on events written
 before Mesub added it. [Free trials](../../docs/free-trials.mdx#webhooks) says
 what each trial event carries.
