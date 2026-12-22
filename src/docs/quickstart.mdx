@@ -170,7 +170,7 @@ export class AnalyticsController {
 </CodeGroup>
 
 Keep the `external_id` in `customer`:
-[it is how Mesub knows your customer](#send-your-own-customer-id). When
+[it is how Mesub knows your customer](#send-each-customers-id). When
 `customer` returns `null`, the routes answer 401. The Next.js and
 NestJS examples use the SDK's guards, which answer 401 and 402 themselves;
 Express has one too, `requirePlan`.
@@ -209,7 +209,7 @@ import { SubscribeButton } from '@mesub/react';
 </Step>
 </Steps>
 
-## Send your own customer id
+## Send each customer's id
 
 Your app already has an id for each user. Send it to Mesub as `external_id`,
 and you can ask about that user by your own id, whichever wallet they pay with.
