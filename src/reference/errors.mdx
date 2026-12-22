@@ -48,20 +48,28 @@ Each route's page lists the codes that route answers. This page lists them all.
 
 ## General
 
-| `code`                | Status | When                                          |
-| --------------------- | ------ | --------------------------------------------- |
-| `invalid_request`     | 400    | A parameter is missing or malformed           |
-| `unsupported_version` | 400    | `Mesub-Version` names a version not served    |
-| `missing_api_key`     | 401    | No API key was sent                           |
-| `invalid_api_key`     | 401    | The key is not one Mesub issued               |
-| `forbidden`           | 403    | The request is understood and refused         |
-| `not_found`           | 404    | Nothing at that address                       |
-| `conflict`            | 409    | The request does not fit the current state    |
-| `payload_too_large`   | 413    | The body is too large                         |
-| `rate_limited`        | 429    | Too many calls. Retryable                     |
-| `internal_error`      | 500    | A failure on Mesub's side. Retryable          |
-| `unavailable`         | 503    | Mesub cannot answer right now. Retryable      |
-| `network_unavailable` | 503    | The Solana network does not answer. Retryable |
+| `code`                | Status | When                                                                                                  |
+| --------------------- | ------ | ----------------------------------------------------------------------------------------------------- |
+| `invalid_request`     | 400    | A parameter is missing or malformed                                                                   |
+| `unsupported_version` | 400    | `Mesub-Version` names a version not served                                                            |
+| `missing_api_key`     | 401    | No API key was sent                                                                                   |
+| `invalid_api_key`     | 401    | The key is not one Mesub issued                                                                       |
+| `forbidden`           | 403    | The request is understood and refused                                                                 |
+| `not_found`           | 404    | Nothing at that address                                                                               |
+| `conflict`            | 409    | The request does not fit the current state                                                            |
+| `payload_too_large`   | 413    | The body is too large                                                                                 |
+| `rate_limited`        | 429    | Too many calls. Retryable                                                                             |
+| `internal_error`      | 500    | A failure on Mesub's side. Retryable                                                                  |
+| `unavailable`         | 503    | Mesub cannot answer right now. Retryable                                                              |
+| `network_unavailable` | 503    | The Solana network does not answer, or has not confirmed an earlier payment yet: see below. Retryable |
+
+On [create](./subscriptions/create.mdx) and
+[a fresh transaction](./subscriptions/transaction.mdx), `network_unavailable`
+can also mean that this wallet already signed a payment, or a free trial, that
+Solana has not confirmed yet. `message` then says "Do not pay again", or names
+the free trial. Wait for `Retry-After`, then send the same request again. Never
+ask the customer to pay again, nor to use another wallet: that would be a
+second payment.
 
 ## Plans
 

@@ -127,15 +127,31 @@ With the same wallet, they keep the days they paid for, even after a stop with
 | Day 40, same wallet, never cancelled      | 10 USDC      | Day 60      |
 | Day 40, same wallet, cancelled and closed | 10 USDC      | Day 70      |
 
+With another wallet, they start over, as a new subscriber.
+
 On the third line, the subscription is still open on Solana, where a period
 runs from day 30 to day 60. The payment is for that one. The terms the customer
 signs give the date.
 
-A plan with a free trial has
-[its own table](./free-trials.mdx#stop-a-customer-in-their-trial).
+On a plan with a free trial, starting over can mean
+[a new trial](./free-trials.mdx#stop-a-customer-in-their-trial).
 
 You let them back to this plan only, on all the wallets of their
 `external_id`. It lasts until they come back, or until you stop them again.
+
+### When a payment is still on its way
+
+A customer can come back while a payment they already signed is not confirmed
+on Solana. Creating their checkout then answers one of these:
+
+- 409 `comeback_in_flight`
+- 503 `network_unavailable`, with "Do not pay again" in `message`
+
+Handle both the same way: wait for `Retry-After`, or a minute when there is
+none, then create the checkout again. Mesub finds out whether that payment
+landed, and the customer does not pay twice. **Do not ask them to pay again,
+and do not offer another wallet meanwhile**: only the wallet that signed is
+held back, so another one would pay a second time.
 
 ### On a page of your own
 
@@ -144,7 +160,8 @@ of their next charge. Write "No payment now" and that date, not a price. It is
 null when they pay.
 
 You can also let them back and create their checkout in one call. Add
-`reopen: true` to the body of `POST /v1/subscriptions`. The stop then ends
+`reopen: true` to the body of `POST /v1/subscriptions`. If they have a checkout
+open that they never sent, you get that one, ready to sign. The stop then ends
 when that checkout lands: left unsigned, it changes nothing. Decide it on your
 server, never from what a browser sends.
 
@@ -188,12 +205,13 @@ When you stop, or let back:
 | `subscription_not_active`  | 409    | This subscription is over already, so there is nothing to stop.                                     | Nothing. If they came back with a new subscription, stop that one        |
 | `subscription_not_stopped` | 409    | You did not stop this subscription, so its customer is not kept out by it.                          | Nothing. A customer stopped after missed payments subscribes again alone |
 
-When the customer subscribes. Nothing was charged:
+When the customer subscribes. The refused call charged nothing:
 
-| `code`                 | Status | What Mesub says                                                                                                                 | What to do                                                                      |
-| ---------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `stopped_by_merchant`  | 409    | The merchant stopped this subscription, so you cannot start it again yourself. Contact them to come back.                       | [Let them back](#let-them-back), if you want them back                          |
-| `comeback_in_flight`   | 409    | A transaction for this subscription may still land. Ask again in a minute.                                                      | Wait a minute: Mesub checks whether a checkout signed before your stop was paid |
-| `subscription_stopped` | 409    | You already paid for this plan until Feb 7, 2026, 10:00 UTC. Subscribe again from then, so you do not pay for those days twice. | Subscribe again from that date. The old subscription is over on Solana          |
+| `code`                 | Status | What Mesub says                                                                                                                 | What to do                                                             |
+| ---------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `stopped_by_merchant`  | 409    | The merchant stopped this subscription, so you cannot start it again yourself. Contact them to come back.                       | [Let them back](#let-them-back), if you want them back                 |
+| `comeback_in_flight`   | 409    | A transaction for this subscription may still land. Ask again in a minute.                                                      | [Wait, then ask again](#when-a-payment-is-still-on-its-way)            |
+| `network_unavailable`  | 503    | Solana has not confirmed your payment yet. Do not pay again. Try again in a few seconds.                                        | [The same](#when-a-payment-is-still-on-its-way)                        |
+| `subscription_stopped` | 409    | You already paid for this plan until Feb 7, 2026, 10:00 UTC. Subscribe again from then, so you do not pay for those days twice. | Subscribe again from that date. The old subscription is over on Solana |
 
 [Errors](../reference/errors.mdx) lists every code of the API.

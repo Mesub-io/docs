@@ -359,22 +359,23 @@ one only once it is `expired`.
 
 Each one is thrown as a `MesubError`. `apiCode` says which:
 
-| On                                | `apiCode`                | What to do                                                                                 |
-| --------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------ |
-| `create`                          | `already_subscribed`     | This wallet already holds this plan                                                        |
-| `create`, `transaction`, `submit` | `subscription_cancelled` | Resume or close it: see below                                                              |
-| `create`                          | `insufficient_balance`   | The wallet cannot pay the first period                                                     |
-| `create`                          | `insufficient_sol`       | The wallet lacks SOL for the rent and fee                                                  |
-| `create`                          | `approval_too_low`       | The wallet caps its approval: it raises it                                                 |
-| `create`, `transaction`, `submit` | `stopped_by_merchant`    | You stopped them: [let them back](./stop-a-customer.mdx#let-them-back) if you want to      |
-| `create`, `transaction`           | `transaction_refused`    | The wallet has this plan already, made without Mesub: it cancels and closes that one first |
-| `create`                          | `plan_not_found`         | Fix the slug                                                                               |
-| `create`                          | `plan_ended`             | The plan is past its end date                                                              |
-| `create`, `transaction`, `submit` | `lifetime_access_held`   | The customer bought lifetime access to it                                                  |
-| `submit`                          | `terms_expired`          | Create again and sign the fresh terms                                                      |
-| `submit`                          | `terms_changed`          | The plan changed since. Create again                                                       |
-| `submit`                          | `transaction_expired`    | Ask for a new transaction and sign it                                                      |
-| `submit`                          | `subscription_not_found` | The id is not one of your project's                                                        |
+| On                                | `apiCode`                | What to do                                                                                                                         |
+| --------------------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `create`                          | `already_subscribed`     | This wallet already holds this plan                                                                                                |
+| `create`, `transaction`, `submit` | `subscription_cancelled` | Resume or close it: see below                                                                                                      |
+| `create`                          | `insufficient_balance`   | The wallet cannot pay the first period                                                                                             |
+| `create`                          | `insufficient_sol`       | The wallet lacks SOL for the rent and fee                                                                                          |
+| `create`                          | `approval_too_low`       | The wallet caps its approval: it raises it                                                                                         |
+| `create`, `transaction`, `submit` | `stopped_by_merchant`    | You stopped them: [let them back](./stop-a-customer.mdx#let-them-back) if you want to                                              |
+| `create`, `transaction`           | `network_unavailable`    | Wait, then ask again. When `message` says "Do not pay again", an earlier payment is not confirmed yet: do not offer another wallet |
+| `create`, `transaction`           | `transaction_refused`    | The wallet has this plan already, made without Mesub: it cancels and closes that one first                                         |
+| `create`                          | `plan_not_found`         | Fix the slug                                                                                                                       |
+| `create`                          | `plan_ended`             | The plan is past its end date                                                                                                      |
+| `create`, `transaction`, `submit` | `lifetime_access_held`   | The customer bought lifetime access to it                                                                                          |
+| `submit`                          | `terms_expired`          | Create again and sign the fresh terms                                                                                              |
+| `submit`                          | `terms_changed`          | The plan changed since. Create again                                                                                               |
+| `submit`                          | `transaction_expired`    | Ask for a new transaction and sign it                                                                                              |
+| `submit`                          | `subscription_not_found` | The id is not one of your project's                                                                                                |
 
 `subscriptions.transaction` is refused like `create` when the plan or the
 wallet no longer allows the subscription, and with `not_awaiting_signature`

@@ -252,8 +252,8 @@ depends on the day and the wallet:
 | Day 8, paid on day 7 | Day 20, same wallet   | Nothing      | Day 37      |
 | Day 8, paid on day 7 | Day 40, same wallet   | 10 USDC      | Day 70      |
 
-On the second line, the other wallet gets a trial of its own: the plan's trial
-is once per wallet. To have them pay at once instead, create that checkout
+With another wallet, they start over, as a new subscriber. On the second line
+that means a new trial: the plan's trial is once per wallet. To have them pay at once instead, create that checkout
 from your server with `trial_days: 0`.
 
 One case waits. The customer paid on day 7, you stopped them with `now`, and
