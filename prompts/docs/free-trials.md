@@ -14,14 +14,8 @@ The package versions come first: with an older one nobody can subscribe.
 Never write that nothing is charged after a cancellation: the plan's owner can
 still pull once on Solana until the period ends. Mesub charges nothing.
 
-DECISION PENDING, one trial per customer: today the plan's trial is once per
-wallet, so a second wallet gets a second trial, with the same external_id and
-after a stop too. If it becomes once per external_id, change "Who gets it",
-the table and the text of "Set the trial of one customer", and the "another
-wallet" line of "Stop a customer in their trial" (10 USDC, day 35). Remove
-"One trial per person", which does it by hand, and its links. In
-src/docs/quickstart.mdx, change the free trial line of "How Mesub recognizes a
-customer".
+One trial per customer (decided 2026-12-24): the plan's own trial is given once
+to a wallet, and once to an `external_id` on whichever wallet. A length the
+merchant asks for with `trial_days` is always given.
 
-To check at release: which @mesub/node sends trial_days, to use in place of
-fetch. Not published before free trials are open to everybody.
+Not published before free trials are open to everybody.

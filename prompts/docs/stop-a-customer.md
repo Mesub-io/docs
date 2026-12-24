@@ -14,6 +14,6 @@ Never promise that nobody can charge after a stop: the plan's owner still can
 on Solana until the customer cancels.
 
 To do when the spec with both routes is copied here: link the stop and reopen
-reference pages. To check at release: that @mesub/react 0.2.1 is the version
+reference pages. To check at release: that @mesub/react 0.2.0 is the version
 that reads no_charge_until, and whether @mesub/node has a method for each of
 the two routes, to use in place of fetch.
