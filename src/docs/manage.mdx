@@ -10,11 +10,11 @@ The [React widget](./react.mdx) covers this with `ManageButton`. Without it,
 each action is two calls from your server with the wallet in between. The API
 key alone changes nothing: only the wallet that pays a subscription can sign.
 
-| To                                          | Build        | Confirm                            | It becomes                      |
-| ------------------------------------------- | ------------ | ---------------------------------- | ------------------------------- |
-| Stop the renewals of a running subscription | `cancel(id)` | `confirmCancel(id, { signature })` | `cancelled`                     |
-| Take a cancellation back before its end     | `resume(id)` | `confirmResume(id, { signature })` | `active`                        |
-| Close one that is over, and return its rent | `close(id)`  | `confirmClose(id, { signature })`  | `ended`, `end_reason: "closed"` |
+| To                                            | Build        | Confirm                            | It becomes                         |
+| --------------------------------------------- | ------------ | ---------------------------------- | ---------------------------------- |
+| Stop the renewals of a running subscription   | `cancel(id)` | `confirmCancel(id, { signature })` | `cancelled`                        |
+| Take a cancellation back until `resume_until` | `resume(id)` | `confirmResume(id, { signature })` | `active`, or `trialing` in a trial |
+| Close one that is over, and return its rent   | `close(id)`  | `confirmClose(id, { signature })`  | `ended`, `end_reason: "closed"`    |
 
 Close takes a subscription that was cancelled and whose end has passed, one
 that ended with its plan, and at once one stopped with `stop_reason`
@@ -89,8 +89,9 @@ signature. A transaction built and never sent changes nothing either.
 ## What cancelling does
 
 A cancellation is not an immediate stop. A subscription that is paid up keeps
-its access until the end of the period it paid for, and can be resumed until
-then. Once that date has passed it reads `ended`, and closing it returns the
+its access until the end of the period it paid for, or of its
+[free trial](./free-trials.mdx#cancel-and-resume). It can be resumed until
+`resume_until`. Once it has ended it reads `ended`, and closing it returns the
 rent the wallet paid when subscribing.
 
 A subscription cancelled while `unpaid` or `stopped` has no access, and its
@@ -108,18 +109,21 @@ and the terms the customer signed
 
 Each is thrown as a `MesubError`. `apiCode` says which:
 
-| `apiCode`                    | When                                                                    |
-| ---------------------------- | ----------------------------------------------------------------------- |
-| `subscription_not_found`     | No subscription of your project under that id                           |
-| `subscription_not_active`    | `cancel`: it is not `active`, `unpaid` or `stopped`                     |
-| `subscription_cancelled`     | `cancel`: it was cancelled already                                      |
-| `subscription_not_cancelled` | `resume` or `close`: nothing cancelled it. Cancel a `stopped` one first |
-| `subscription_ended`         | `resume`: the paid period is over. Subscribe again                      |
-| `plan_removed`               | `resume`: its plan is gone                                              |
-| `plan_replaced`              | `resume`: another plan stands at its address                            |
-| `close_too_early`            | `close`: its end has not passed yet                                     |
-| `subscription_not_on_chain`  | It is closed already                                                    |
-| `nothing_to_confirm`         | A confirm before any transaction was built                              |
+| `apiCode`                    | When                                                                                                                      |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `subscription_not_found`     | No subscription of your project under that id                                                                             |
+| `subscription_not_active`    | `cancel`: it is not `trialing`, `active`, `unpaid` or `stopped`                                                           |
+| `subscription_cancelled`     | `cancel`: it was cancelled already                                                                                        |
+| `subscription_not_cancelled` | `resume` or `close`: nothing cancelled it. Cancel a `stopped` one first                                                   |
+| `subscription_ended`         | `resume`: the paid period or the free trial is over. Subscribe again                                                      |
+| `stopped_by_merchant`        | `resume`: you stopped it. Only you can [let them back](./stop-a-customer.mdx#let-them-back)                               |
+| `subscription_stopped`       | `resume`: they resumed after their free trial had ended, or you stopped them, then let them back. They subscribe again    |
+| `resume_undated`             | `resume`: resumed around the end of its free trial, and Mesub does not know yet if it came in time. Ask again in a moment |
+| `plan_removed`               | `resume`: its plan is gone                                                                                                |
+| `plan_replaced`              | `resume`: another plan stands at its address                                                                              |
+| `close_too_early`            | `close`: its end has not passed yet                                                                                       |
+| `subscription_not_on_chain`  | It is closed already                                                                                                      |
+| `nothing_to_confirm`         | A confirm before any transaction was built                                                                                |
 
 These six calls are limited to 60 a minute per API key. Each has its page in
 the reference, from [cancel](../reference/manage/cancel.mdx) to

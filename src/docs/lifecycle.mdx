@@ -15,17 +15,18 @@ every webhook carry.
 
 ## Statuses
 
-| `status`     | `access`            | `payment_status` | What it means                                                                 |
-| ------------ | ------------------- | ---------------- | ----------------------------------------------------------------------------- |
-| `none`       | false               | `none`           | This customer never subscribed to this plan. Not an error                     |
-| `pending`    | false               | `none`           | Reserved, waiting for the wallet's transaction to land                        |
-| `active`     | true                | `paid`           | Paid up. The next charge is at `next_charge_at`                               |
-| `unpaid`     | true, false on Free | `late`           | A charge missed. A retry is coming                                            |
-| `cancelled`  | true until the end  | `paid`           | The customer cancelled. The period already paid runs to `access_until`        |
-| `stopped`    | false               | `none`           | Charging stopped, most often when the retries ran out. `stop_reason` says why |
-| `ended`      | false               | `none`           | Over. `end_reason` says why                                                   |
-| `failed`     | false               | `none`           | What landed on chain is not what Mesub reserved, so it is not billed. Rare    |
-| `superseded` | false               | `none`           | Replaced by a newer subscription of the same wallet to the same plan          |
+| `status`     | `access`            | `payment_status` | What it means                                                                                     |
+| ------------ | ------------------- | ---------------- | ------------------------------------------------------------------------------------------------- |
+| `none`       | false               | `none`           | This customer never subscribed to this plan. Not an error                                         |
+| `pending`    | false               | `none`           | Reserved, waiting for the wallet's transaction to land                                            |
+| `trialing`   | true                | `none`           | In its [free trial](./free-trials.mdx). Nothing paid yet. The first charge is at `next_charge_at` |
+| `active`     | true                | `paid`           | Paid up. The next charge is at `next_charge_at`                                                   |
+| `unpaid`     | true, false on Free | `late`           | A charge missed. A retry is coming                                                                |
+| `cancelled`  | true until the end  | `paid`           | The customer cancelled. The period already paid runs to `access_until`                            |
+| `stopped`    | false               | `none`           | Charging stopped, most often when the retries ran out. `stop_reason` says why                     |
+| `ended`      | false               | `none`           | Over. `end_reason` says why                                                                       |
+| `failed`     | false               | `none`           | What landed on chain is not what Mesub reserved, so it is not billed. Rare                        |
+| `superseded` | false               | `none`           | Replaced by a newer subscription of the same wallet to the same plan                              |
 
 `ended`, `failed` and `superseded` are final. `stopped` is not: Mesub charges
 nothing more, but the wallet's approval stays open on Solana until the customer
@@ -110,13 +111,16 @@ server with `subscriptions.retry`, which the widget shows as **Pay now**.
 ### Why a subscription stops
 
 A `stopped` subscription carries `stop_reason`. It is null on every other
-status, and on one that stopped before Mesub recorded why.
+status, and on one that stopped before Mesub recorded why. Only `merchant`
+stays once the subscription is `cancelled` or `ended`.
 
 | `stop_reason`           | What happened                                                      | What the customer can do                        |
 | ----------------------- | ------------------------------------------------------------------ | ----------------------------------------------- |
 | `out_of_retries`        | Every retry of the missed payment failed                           | [Come back](#coming-back), or cancel then close |
 | `retry_deadline_passed` | On Free, the last day to pay the missed payment passed             | Come back, or cancel then close                 |
 | `authority_closed`      | The wallet closed its authorisation for good. Nobody can charge it | Close it at once (`closable` is true)           |
+| `merchant`              | You [stopped it](./stop-a-customer.mdx)                            | Contact you: only you can let them back         |
+| `trial_over`            | Resumed in the wallet after its free trial had ended               | Come back, or cancel then close                 |
 
 One stopped with `authority_closed` cannot come back: the customer closes it,
 then subscribes anew.
@@ -188,11 +192,15 @@ that the subscription ends with the period already paid.
 | `cancelled_at`   | null     | When they cancelled       |
 | `next_charge_at` | a date   | null                      |
 
-Until `access_until`, they can **resume**: one more signature, and the
+Until `resume_until`, they can **resume**: one more signature, and the
 subscription is `active` again with its next charge back on schedule.
+`resume_until` is there on a `cancelled` subscription only, and null when it
+can no longer be resumed. It is most often `access_until`. After a free trial
+it can come [before it](./free-trials.mdx#cancel-and-resume).
 
-After `access_until`, it turns `ended` with `end_reason: "cancelled"`. The
-customer can then **close** it to get the rent of its account back.
+Once its end has passed, it turns `ended` with `end_reason: "cancelled"`. The
+customer can then **close** it, from `closable_from`, to get the rent of its
+account back.
 
 ## When the plan has an end date
 

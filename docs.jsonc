@@ -38,7 +38,7 @@
           {
             "group": "Subscribe and manage",
             "icon": "lucide:repeat",
-            "pages": ["docs/react", "docs/subscribe", "docs/manage"]
+            "pages": ["docs/react", "docs/subscribe", "docs/manage", "docs/stop-a-customer", "docs/free-trials"]
           },
           {
             "group": "Sell once",

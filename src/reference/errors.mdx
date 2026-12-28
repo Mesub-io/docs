@@ -27,8 +27,10 @@ Every error has the same body:
 | `retryable`  | Whether the same request, sent again unchanged, may succeed later                      |
 | `request_id` | The request's id, as the `Mesub-Request-Id` header says it. Quote it to Mesub support  |
 
-A code may add fields of its own, beside these six: so far only
-`subscription_cancelled` on a subscribe, [below](#a-cancelled-subscription-in-the-way).
+A code may add fields of its own, beside these six: so far
+`subscription_cancelled` on a subscribe, [below](#a-cancelled-subscription-in-the-way),
+and `trial_length_unavailable`, with
+[the nearest lengths](../docs/free-trials.mdx#error-codes).
 
 Branch on `code`, never on `message`. A code is never moved to another status
 or reused, and is renamed only in a new `Mesub-Version`, but new ones are
@@ -46,39 +48,47 @@ Each route's page lists the codes that route answers. This page lists them all.
 
 ## General
 
-| `code`                | Status | When                                          |
-| --------------------- | ------ | --------------------------------------------- |
-| `invalid_request`     | 400    | A parameter is missing or malformed           |
-| `unsupported_version` | 400    | `Mesub-Version` names a version not served    |
-| `missing_api_key`     | 401    | No API key was sent                           |
-| `invalid_api_key`     | 401    | The key is not one Mesub issued               |
-| `forbidden`           | 403    | The request is understood and refused         |
-| `not_found`           | 404    | Nothing at that address                       |
-| `conflict`            | 409    | The request does not fit the current state    |
-| `payload_too_large`   | 413    | The body is too large                         |
-| `rate_limited`        | 429    | Too many calls. Retryable                     |
-| `internal_error`      | 500    | A failure on Mesub's side. Retryable          |
-| `unavailable`         | 503    | Mesub cannot answer right now. Retryable      |
-| `network_unavailable` | 503    | The Solana network does not answer. Retryable |
+| `code`                | Status | When                                                                                                  |
+| --------------------- | ------ | ----------------------------------------------------------------------------------------------------- |
+| `invalid_request`     | 400    | A parameter is missing or malformed                                                                   |
+| `unsupported_version` | 400    | `Mesub-Version` names a version not served                                                            |
+| `missing_api_key`     | 401    | No API key was sent                                                                                   |
+| `invalid_api_key`     | 401    | The key is not one Mesub issued                                                                       |
+| `forbidden`           | 403    | The request is understood and refused                                                                 |
+| `not_found`           | 404    | Nothing at that address                                                                               |
+| `conflict`            | 409    | The request does not fit the current state                                                            |
+| `payload_too_large`   | 413    | The body is too large                                                                                 |
+| `rate_limited`        | 429    | Too many calls. Retryable                                                                             |
+| `internal_error`      | 500    | A failure on Mesub's side. Retryable                                                                  |
+| `unavailable`         | 503    | Mesub cannot answer right now. Retryable                                                              |
+| `network_unavailable` | 503    | The Solana network does not answer, or has not confirmed an earlier payment yet: see below. Retryable |
+
+On [create](./subscriptions/create.mdx) and
+[a fresh transaction](./subscriptions/transaction.mdx), `network_unavailable`
+can also mean that this wallet already signed a payment, or a free trial, that
+Solana has not confirmed yet. `message` then says "Do not pay again", or names
+the free trial. Wait for `Retry-After`, then send the same request again. Never
+ask the customer to pay again, nor to use another wallet: that would be a
+second payment.
 
 ## Plans
 
-| `code`                               | Status | When                                                |
-| ------------------------------------ | ------ | --------------------------------------------------- |
-| `plan_not_found`                     | 404    | No plan of yours under that slug                    |
-| `plan_not_on_chain`                  | 409    | The plan was never published                        |
-| `plan_removed`                       | 409    | The plan is gone from the chain                     |
-| `plan_sunset`                        | 409    | The plan takes no new subscribers                   |
-| `plan_ended`                         | 409    | The plan is past its end date: see below            |
-| `plan_replaced`                      | 409    | Another plan now stands at its address              |
-| `plan_mismatch`                      | 409    | The plan on chain is not the one Mesub recorded     |
-| `receiver_account_missing`           | 409    | The receiving wallet has no account for the token   |
-| `receiver_account_frozen`            | 409    | The account the plan pays into is frozen            |
-| `receiver_account_needs_memo`        | 409    | That account requires a memo on every transfer in   |
-| `receiver_account_confidential_only` | 409    | That account takes confidential transfers only      |
-| `mint_paused`                        | 409    | The token's issuer paused it                        |
-| `mint_transfer_hook`                 | 409    | The token's issuer made its transfers run a program |
-| `mint_not_on_chain`                  | 400    | The token does not exist on chain                   |
+| `code`                               | Status | When                                                                      |
+| ------------------------------------ | ------ | ------------------------------------------------------------------------- |
+| `plan_not_found`                     | 404    | No plan of yours under that slug                                          |
+| `plan_not_on_chain`                  | 409    | The plan was never published                                              |
+| `plan_removed`                       | 409    | The plan is gone from the chain                                           |
+| `plan_sunset`                        | 409    | The plan takes no new subscribers, or its free trial cannot start for now |
+| `plan_ended`                         | 409    | The plan is past its end date: see below                                  |
+| `plan_replaced`                      | 409    | Another plan now stands at its address                                    |
+| `plan_mismatch`                      | 409    | The plan on chain is not the one Mesub recorded                           |
+| `receiver_account_missing`           | 409    | The receiving wallet has no account for the token                         |
+| `receiver_account_frozen`            | 409    | The account the plan pays into is frozen                                  |
+| `receiver_account_needs_memo`        | 409    | That account requires a memo on every transfer in                         |
+| `receiver_account_confidential_only` | 409    | That account takes confidential transfers only                            |
+| `mint_paused`                        | 409    | The token's issuer paused it                                              |
+| `mint_transfer_hook`                 | 409    | The token's issuer made its transfers run a program                       |
+| `mint_not_on_chain`                  | 400    | The token does not exist on chain                                         |
 
 `plan_ended` is what [Create a subscription](./subscriptions/create.mdx),
 [a fresh transaction](./subscriptions/transaction.mdx), its submit and
@@ -123,23 +133,27 @@ and `mint_display_scaled` (400).
 
 ## Subscribing
 
-| `code`                       | Status | When                                                                  |
-| ---------------------------- | ------ | --------------------------------------------------------------------- |
-| `already_subscribed`         | 409    | This wallet already holds this plan                                   |
-| `insufficient_balance`       | 409    | The wallet cannot pay the first period                                |
-| `insufficient_sol`           | 409    | The wallet holds too little SOL for the rent, the fee and its reserve |
-| `approval_too_low`           | 409    | The wallet caps its approval of this token below one payment          |
-| `seat_cap_reached`           | 409    | The project is at its subscriber limit                                |
-| `pending_cap_reached`        | 429    | Too many subscriptions wait for a signature. Retryable                |
-| `payment_pending`            | 409    | This wallet's subscription is `unpaid`: a payment failed              |
-| `subscription_cancelled`     | 409    | This wallet's subscription to this plan is cancelled: see below       |
-| `subscription_stopped`       | 409    | This wallet's subscription stopped after missed payments              |
-| `subscription_terms_changed` | 409    | The plan's terms changed since that subscription stopped              |
-| `comeback_in_flight`         | 409    | A return to this plan may still land. Retryable                       |
-| `comeback_landed`            | 409    | A return to this plan already landed                                  |
-| `comeback_period_rolling`    | 409    | A return while its billing period turns. Retryable                    |
-| `comeback_approval_revoked`  | 409    | A return to a stopped one whose wallet no longer approves the token   |
-| `lifetime_access_held`       | 409    | The customer bought lifetime access to what this plan grants          |
+| `code`                       | Status | When                                                                                                                  |
+| ---------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------- |
+| `already_subscribed`         | 409    | This wallet already holds this plan                                                                                   |
+| `insufficient_balance`       | 409    | The wallet cannot pay the first period. On a free trial: it has no account for the token                              |
+| `insufficient_sol`           | 409    | The wallet holds too little SOL for the rent, the fee and its reserve                                                 |
+| `approval_too_low`           | 409    | The wallet caps its approval of this token below one payment                                                          |
+| `seat_cap_reached`           | 409    | The project is at its subscriber limit                                                                                |
+| `pending_cap_reached`        | 429    | Too many subscriptions wait for a signature. Retryable                                                                |
+| `payment_pending`            | 409    | This wallet's subscription is `unpaid`: a payment failed                                                              |
+| `subscription_cancelled`     | 409    | This wallet's subscription to this plan is cancelled: see below                                                       |
+| `subscription_stopped`       | 409    | This wallet's subscription is stopped, and this route cannot start it again. `message` says what to do, and from when |
+| `subscription_terms_changed` | 409    | The plan's terms changed since that subscription stopped                                                              |
+| `comeback_in_flight`         | 409    | A return to this plan may still land, or a checkout signed before you stopped the customer. Retryable                 |
+| `comeback_landed`            | 409    | A return to this plan already landed                                                                                  |
+| `comeback_period_rolling`    | 409    | A return while its billing period turns. Retryable                                                                    |
+| `comeback_approval_revoked`  | 409    | A return to a stopped one whose wallet no longer approves the token                                                   |
+| `lifetime_access_held`       | 409    | The customer bought lifetime access to what this plan grants                                                          |
+| `trial_client_outdated`      | 409    | The plan has a free trial, and the caller does not say it can show one                                                |
+| `trial_length_unavailable`   | 400    | The free trial leaves no room for a retry, ends too late for the plan, or is longer than 730 days                     |
+| `trial_not_available`        | 409    | `trial_days` was asked for a wallet that comes back                                                                   |
+| `stopped_by_merchant`        | 409    | You stopped this customer. Only you can [let them back](../docs/stop-a-customer.mdx#let-them-back)                    |
 
 ### A cancelled subscription in the way
 
@@ -165,7 +179,7 @@ the body, the `SubscribeConflict` schema. No other code carries them.
 | Field             | What it says                                                                                    |
 | ----------------- | ----------------------------------------------------------------------------------------------- |
 | `subscription_id` | The cancelled subscription in the way, when it is this customer's. `null` otherwise             |
-| `can_resume`      | `true` while it still grants access: resume it. Always `false` when the id is `null`            |
+| `can_resume`      | `true` while it can be resumed: resume it. Always `false` when the id is `null`                 |
 | `closable_from`   | When it can be closed, while that is ahead. `null` when it can close now, resumes, or has no id |
 
 The id is given only for the customer this subscribe is for: the same
@@ -187,23 +201,32 @@ What to do with it:
 `closableFrom` on the `MesubError`, and `@mesub/react` offers Resume it, or
 Close it and subscribe, in the widget from 0.1.5.
 
+### A subscription made without Mesub
+
+`transaction_refused` on [create](./subscriptions/create.mdx) or
+[a fresh transaction](./subscriptions/transaction.mdx) means that the wallet
+already has a subscription to this plan, made directly on Solana. The network
+would refuse a second one. Nothing was built or sent, and creating again does
+not help. The customer cancels that subscription in their wallet, closes it,
+then subscribes again.
+
 ## Signing and sending
 
-| `code`                    | Status | When                                                 |
-| ------------------------- | ------ | ---------------------------------------------------- |
-| `terms_missing`           | 403    | No signed terms came with the transaction            |
-| `terms_expired`           | 403    | The terms were signed too late. Create again         |
-| `invalid_terms_signature` | 403    | The signature is not the wallet's, over those terms  |
-| `terms_used`              | 403    | Those terms were already used                        |
-| `terms_changed`           | 409    | The terms no longer match the plan                   |
-| `not_our_transaction`     | 400    | The transaction is not the one Mesub built           |
-| `transaction_not_built`   | 409    | Nothing was built for this subscription yet          |
-| `transaction_expired`     | 409    | The transaction expired before it was sent           |
-| `transaction_refused`     | 409    | The chain refused the transaction                    |
-| `not_awaiting_signature`  | 409    | The subscription is past the signing step            |
-| `subscription_changed`    | 409    | It changed while the request ran. Retryable          |
-| `transaction_used`        | 409    | That transaction was submitted before. Ask a new one |
-| `submit_in_progress`      | 409    | The same transaction is being sent. Retryable        |
+| `code`                    | Status | When                                                                                                          |
+| ------------------------- | ------ | ------------------------------------------------------------------------------------------------------------- |
+| `terms_missing`           | 403    | No signed terms came with the transaction                                                                     |
+| `terms_expired`           | 403    | The terms were signed too late. Create again                                                                  |
+| `invalid_terms_signature` | 403    | The signature is not the wallet's, over those terms                                                           |
+| `terms_used`              | 403    | Those terms were already used                                                                                 |
+| `terms_changed`           | 409    | The terms no longer match the plan                                                                            |
+| `not_our_transaction`     | 400    | The transaction is not the one Mesub built                                                                    |
+| `transaction_not_built`   | 409    | Nothing was built for this subscription yet                                                                   |
+| `transaction_expired`     | 409    | The transaction expired before it was sent                                                                    |
+| `transaction_refused`     | 409    | The chain refused the transaction. On create and transaction: see [below](#a-subscription-made-without-mesub) |
+| `not_awaiting_signature`  | 409    | The subscription is past the signing step, or you stopped the customer while this call ran                    |
+| `subscription_changed`    | 409    | It changed while the request ran. Retryable                                                                   |
+| `transaction_used`        | 409    | That transaction was submitted before. Ask a new one                                                          |
+| `submit_in_progress`      | 409    | The same transaction is being sent. Retryable                                                                 |
 
 When Mesub pays the network fee of a transaction, its fee payer adds its own
 codes. Nothing was signed or sent on any of them:
@@ -226,15 +249,30 @@ sign it, and sign the terms again if `terms.message` changed.
 
 ## Managing
 
-| `code`                       | Status | When                                                                |
-| ---------------------------- | ------ | ------------------------------------------------------------------- |
-| `subscription_not_found`     | 404    | No subscription of your project under that id                       |
-| `subscription_not_active`    | 409    | Cancel: it is not `active`, `unpaid` or `stopped`                   |
-| `subscription_not_cancelled` | 409    | Resume or close: nothing cancelled it. Cancel a `stopped` one first |
-| `subscription_ended`         | 409    | Resume: the paid period is over                                     |
-| `close_too_early`            | 409    | Close: its end has not passed yet                                   |
-| `subscription_not_on_chain`  | 409    | It is closed already                                                |
-| `nothing_to_confirm`         | 400    | A confirm before any transaction was built                          |
+| `code`                       | Status | When                                                                                                        |
+| ---------------------------- | ------ | ----------------------------------------------------------------------------------------------------------- |
+| `subscription_not_found`     | 404    | No subscription of your project under that id                                                               |
+| `subscription_not_active`    | 409    | Cancel: it is not `trialing`, `active`, `unpaid` or `stopped`                                               |
+| `subscription_not_cancelled` | 409    | Resume or close: nothing cancelled it. Cancel a `stopped` one first                                         |
+| `subscription_ended`         | 409    | Resume: the paid period or the free trial is over                                                           |
+| `stopped_by_merchant`        | 409    | Resume: the merchant stopped it                                                                             |
+| `resume_undated`             | 409    | Resume: resumed around the end of its free trial, and Mesub does not know yet if it came in time. Retryable |
+| `close_too_early`            | 409    | Close: its end has not passed yet                                                                           |
+| `subscription_not_on_chain`  | 409    | It is closed already                                                                                        |
+| `nothing_to_confirm`         | 400    | A confirm before any transaction was built                                                                  |
+
+## Stopping a customer, letting them back
+
+What `POST /v1/subscriptions/{id}/stop` and `/reopen` answer:
+
+| `code`                     | Status | When                                                                                           |
+| -------------------------- | ------ | ---------------------------------------------------------------------------------------------- |
+| `subscription_not_found`   | 404    | No subscription of your project under that id                                                  |
+| `subscription_not_active`  | 409    | Stop: it is over, is still a checkout, or the customer came back with a new one. Stop that one |
+| `pull_running`             | 409    | Stop: it is being charged or stopped right now. Retryable, after `Retry-After`                 |
+| `subscription_not_stopped` | 409    | Reopen: you did not stop it, or the customer is back already                                   |
+
+[Stop a customer](../docs/stop-a-customer.mdx) has both calls.
 
 ## Retrying a payment
 

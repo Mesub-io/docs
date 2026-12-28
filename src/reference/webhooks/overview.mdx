@@ -107,23 +107,26 @@ a resend too: `{ type, created_at, data }`, with `detail` inside `data`, no
 
 ## Events
 
-| Event                                                                  | Sent when                                               |
-| ---------------------------------------------------------------------- | ------------------------------------------------------- |
-| [`subscription.created`](./subscription-created.mdx)                   | The first payment landed; `detail.first_payment`        |
-| [`subscription.renewal_upcoming`](./subscription-renewal-upcoming.mdx) | A renewal is near, and whether it can pay               |
-| [`subscription.renewed`](./subscription-renewed.mdx)                   | A period was paid                                       |
-| [`subscription.payment_failed`](./subscription-payment-failed.mdx)     | A charge missed                                         |
-| [`subscription.stopped`](./subscription-stopped.mdx)                   | Mesub stopped charging after missed payments            |
-| [`subscription.cancelled`](./subscription-cancelled.mdx)               | The customer cancelled; access runs to the period's end |
-| [`subscription.resumed`](./subscription-resumed.mdx)                   | A cancellation was undone                               |
-| [`subscription.ended`](./subscription-ended.mdx)                       | It is over; `data.end_reason` says why                  |
-| [`subscription.expired`](./subscription-expired.mdx)                   | A checkout was started and never signed                 |
-| [`subscription.paused`](./subscription-paused.mdx)                     | A seat was parked over the tier's limit                 |
-| [`subscription.unpaused`](./subscription-unpaused.mdx)                 | A parked seat is back                                   |
-| [`subscription.access_granted`](./subscription-access-granted.mdx)     | Access started, and was off just before                 |
-| [`subscription.access_revoked`](./subscription-access-revoked.mdx)     | Access ended, and was on just before                    |
-| `purchase.paid`                                                        | A one-time purchase was paid                            |
-| [`test`](./test.mdx)                                                   | Sent by hand, from the dashboard or a connected agent   |
+| Event                                                                  | Sent when                                                              |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| [`subscription.created`](./subscription-created.mdx)                   | It landed: paid, or `trialing` in a free trial                         |
+| [`subscription.renewal_upcoming`](./subscription-renewal-upcoming.mdx) | A renewal is near, and whether it can pay                              |
+| [`subscription.renewed`](./subscription-renewed.mdx)                   | A period was paid                                                      |
+| [`subscription.payment_failed`](./subscription-payment-failed.mdx)     | A charge missed                                                        |
+| [`subscription.stopped`](./subscription-stopped.mdx)                   | Charging stopped; `data.stop_reason` says why                          |
+| [`subscription.cancelled`](./subscription-cancelled.mdx)               | The customer cancelled; access runs to the period's end                |
+| [`subscription.resumed`](./subscription-resumed.mdx)                   | A cancellation was undone                                              |
+| [`subscription.ended`](./subscription-ended.mdx)                       | It is over; `data.end_reason` says why                                 |
+| [`subscription.expired`](./subscription-expired.mdx)                   | A checkout was started and never signed                                |
+| [`subscription.paused`](./subscription-paused.mdx)                     | A seat was parked over the tier's limit                                |
+| [`subscription.unpaused`](./subscription-unpaused.mdx)                 | A parked seat is back                                                  |
+| `subscription.trial_ending`                                            | A free trial ends in three days, and whether its first charge can pay  |
+| `subscription.trial_converted`                                         | The first payment after a free trial landed                            |
+| `subscription.trial_not_converted`                                     | A free trial is over with no payment to come; `detail.reason` says why |
+| [`subscription.access_granted`](./subscription-access-granted.mdx)     | Access started, and was off just before                                |
+| [`subscription.access_revoked`](./subscription-access-revoked.mdx)     | Access ended, and was on just before                                   |
+| `purchase.paid`                                                        | A one-time purchase was paid                                           |
+| [`test`](./test.mdx)                                                   | Sent by hand, from the dashboard or a connected agent                  |
 
 Mesub may add a type later: keep a default branch.
 
@@ -133,9 +136,11 @@ there below one you have already read, so don't stop at the first id you know:
 [the list](../events/list.mdx) says how far to page.
 
 `subscription.created` carries `detail.first_payment`: the `amount`, `mint`
-and `signature` of the first transfer. It is null when the subscription landed
-in a period paid only in part, which the next charge collects, and absent on
-events written before Mesub added it.
+and `signature` of the first transfer. It is null when nothing was paid at the
+start, as in a free trial or for a customer you let back with days left, or when the subscription landed in a period paid
+only in part, which the next charge collects. It is absent on events written
+before Mesub added it. [Free trials](../../docs/free-trials.mdx#webhooks) says
+what each trial event carries.
 
 ## Purchase events
 

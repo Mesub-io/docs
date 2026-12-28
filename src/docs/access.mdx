@@ -147,14 +147,16 @@ send the request from the page: [`GET /v1/access`](../reference/access/check.mdx
 
 Name the customer by exactly one of these:
 
-| By            | Use it when                          | Good to know                                                     |
-| ------------- | ------------------------------------ | ---------------------------------------------------------------- |
-| `external_id` | Your app has its own login           | Follows the person whichever wallet pays                         |
-| `wallet`      | The connected wallet is the customer | A string alone works too                                         |
+| By            | Use it when                                         | Good to know                                                               |
+| ------------- | --------------------------------------------------- | -------------------------------------------------------------------------- |
+| `external_id` | Your app has its own login                          | Follows the person whichever wallet pays                                   |
+| `wallet`      | The connected wallet is the customer                | A string alone works too                                                   |
 | `email`       | A support lookup, or a buyer you know by email only | The address given when subscribing or at checkout, never verified by Mesub |
 
 `external_id` is the id you passed when the subscription was created. The
-widget routes pass it for you, from what your `customer` function returns.
+widget routes pass it for you, from what your `customer` function returns. A
+subscription made without it is
+[not found by it](./quickstart.mdx#customers-who-subscribed-before-you-sent-it).
 
 ## Read the answer
 
@@ -202,7 +204,7 @@ const answer = await mesub.access({ external_id: user.id }, 'pro');
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `access`           | The only field a guard needs. False from [the plan's end date](./lifecycle.mdx#when-the-plan-has-an-end-date) on                                                                   |
 | `source`           | What grants access: `subscription` or `purchase`. Null while `access` is false. See [access from a purchase](#access-from-a-purchase)                                              |
-| `status`           | Where the subscription stands: `none`, `pending`, `active`, `unpaid`, `cancelled`, `stopped`, `ended`, `failed`, `superseded`                                                      |
+| `status`           | Where the subscription stands: `none`, `pending`, `trialing`, `active`, `unpaid`, `cancelled`, `stopped`, `ended`, `failed`, `superseded`                                          |
 | `payment_status`   | `paid`, `late` or `none`                                                                                                                                                           |
 | `subscription_id`  | The subscription the answer is about, to [cancel, resume, close](./manage.mdx) or [retry](./manage.mdx#pay-a-late-payment-now) it without listing first. Null with `status` `none` |
 | `late_reason`      | Why an `unpaid` one is late, or why a `stopped` one stopped paying: see [late payments](./lifecycle.mdx#late-payments). Null otherwise                                             |
@@ -211,6 +213,9 @@ const answer = await mesub.access({ external_id: user.id }, 'pro');
 | `blocked_reason`   | Why they are held: see [blocked charges](./lifecycle.mdx#blocked-charges). Null otherwise                                                                                          |
 | `access_until`     | When access ends unless a charge renews it, never later than the plan's end date. Null while `access` is false                                                                     |
 | `next_charge_at`   | The next charge. Null when a retry is pending instead, or when the plan ends before it                                                                                             |
+| `trial_ends_at`    | When its [free trial](./free-trials.mdx) ends, or ended. It does not say that it paid. Null without a trial                                                                        |
+| `trial_days`       | The length of that trial, in days. Null without one                                                                                                                                |
+| `resume_until`     | On a `cancelled` one, until when it can be [resumed](./free-trials.mdx#cancel-and-resume). Null when it no longer can. Left out on every other status                              |
 | `next_retry_at`    | The next retry of a missed charge. Null when the plan ends before it                                                                                                               |
 | `closable`         | Whether the customer can [close](./manage.mdx) it now and get its deposit back, as Mesub last read the chain                                                                       |
 | `closable_from`    | When it can be closed, if not now. Null when `closable` is true, or when no date is known yet                                                                                      |
@@ -266,11 +271,11 @@ purchase outlives a plan's end date: a lifetime buyer keeps access after it.
 `access` says where it comes from, in `source`, and until when, in
 `access_until`:
 
-| `source`       | `access_until`                                       |
-| -------------- | ---------------------------------------------------- |
-| `subscription` | When the paid period ends, unless a charge renews it |
+| `source`       | `access_until`                                            |
+| -------------- | --------------------------------------------------------- |
+| `subscription` | When the paid period ends, unless a charge renews it      |
 | `purchase`     | When the last pass ends, stacked. Null on lifetime access |
-| `null`         | No access, and `access_until` is null too            |
+| `null`         | No access, and `access_until` is null too                 |
 
 ```json
 {

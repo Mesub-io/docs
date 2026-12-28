@@ -24,14 +24,18 @@ Find your symptom, then follow the link. Every error code is on
 
 ## Subscribing
 
-| Symptom                                | Cause                                                       | Fix                                                           |
-| -------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------- |
-| The wallet signs for the wrong network | The widget's `chain` does not match the plan's `network`    | [Set `chain`](./react.mdx)                                    |
-| `insufficient_sol`                     | The customer's wallet lacks SOL for the rent and the fee    | Add SOL                                                       |
-| `insufficient_balance`                 | The wallet cannot pay the first period                      | Add the plan's token                                          |
-| `approval_too_low`                     | The wallet caps its approval of the token below one payment | The customer raises the cap in their wallet, then tries again |
-| `seat_cap_reached`                     | The project is at its tier's subscriber limit               | [Pricing and limits](./pricing.mdx#at-a-limit)                |
-| `transaction_expired`                  | The wallet signed too late                                  | [Subscribe from your server](./subscribe.mdx)                 |
+| Symptom                                | Cause                                                                                       | Fix                                                                       |
+| -------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| The wallet signs for the wrong network | The widget's `chain` does not match the plan's `network`                                    | [Set `chain`](./react.mdx)                                                |
+| `insufficient_sol`                     | The customer's wallet lacks SOL for the rent and the fee                                    | Add SOL                                                                   |
+| `insufficient_balance`                 | The wallet cannot pay the first period, or never held the token of a plan with a free trial | Add the plan's token                                                      |
+| `trial_client_outdated`                | The plan has a free trial, and your packages are too old to show it                         | [Update both packages](./free-trials.mdx#before-you-turn-it-on)           |
+| `transaction_refused` on create        | The wallet has a subscription to this plan made without Mesub                               | The customer cancels it in their wallet, closes it, then subscribes again |
+| `stopped_by_merchant`                  | You stopped this customer                                                                   | [Let them back](./stop-a-customer.mdx#let-them-back), if you want to      |
+| `approval_too_low`                     | The wallet caps its approval of the token below one payment                                 | The customer raises the cap in their wallet, then tries again             |
+| `seat_cap_reached`                     | The project is at its tier's subscriber limit                                               | [Pricing and limits](./pricing.mdx#at-a-limit)                            |
+| `transaction_expired`                  | The wallet signed too late                                                                  | [Subscribe from your server](./subscribe.mdx)                             |
+| `trial_unverified`                     | The trial is on Solana, and Mesub could not read when it started                            | Submit the same body again: [error codes](./free-trials.mdx#error-codes)  |
 
 ## After the first payment
 
@@ -41,5 +45,6 @@ Find your symptom, then follow the link. Every error code is on
 | `late_reason` is `approval_revoked`  | Revoked in the wallet, or replaced by another app's approval | [What a revoke does to a subscription](https://mesub.io/guides/revoke-token-approvals-solana) |
 | `blocked_reason` is set              | Something on the plan's side holds the charges               | [Blocked charges](./lifecycle.mdx#blocked-charges)                                            |
 | `paused` is true                     | The seat is parked over the tier's limit                     | [Parked seats](./lifecycle.mdx#parked-seats)                                                  |
+| `subscription.stopped` comes twice   | A payment signed before your stop landed after it            | [A second stop](./stop-a-customer.mdx#a-second-stop-for-one-customer)                         |
 | `invalid_webhook` on every event     | The body was parsed before `verify`, or the secret is wrong  | [Create a handler](./webhooks.mdx#create-a-handler)                                           |
 | Events arrive twice, or out of order | Both are normal                                              | [Delivery behavior](./webhooks.mdx#delivery-behavior)                                         |
