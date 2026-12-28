@@ -143,7 +143,12 @@ as a payee of one of the project's live plans, or the offer is refused with
 `receiver_approval_required`. An organization with no team wallet is refused
 with `team_wallet_required`, or `wallet_required` for a personal one.
 
-The address is set at creation and never changes: an edit cannot move it.
+The API sets the address at creation and never moves it. In the dashboard,
+the Owner or an Admin can move it in the offer's edit, under **Receiving
+wallet**: to the team wallet, or to an address the team wallet approved on a
+live plan. A payment already on its way pays the address it was opened on; a
+buyer still on the checkout page is moved to the new address before paying.
+The Owner and Admins get an email, and the activity log keeps the change.
 
 The wallet that is paid needs an account for the offer's token before the
 offer goes on sale, as a plan's does. Without one, creating the offer, a plan's
@@ -162,7 +167,7 @@ buyer's checkout finds the account able to take the payment again.
 
 `PATCH /v1/offers/:id` changes the name, the description, the price, the
 token (with an amount in the same call) and `stops_with_plans`. It never
-changes where it pays.
+changes where it pays: `payout_address` is refused, move it in the dashboard.
 
 While nobody has bought the offer, `access` moves it to another access of
 the project, by its slug or an alias of one:
@@ -201,9 +206,10 @@ curl -X POST "https://api.mesub.io/v1/offers/cmg1x0off0001/activate" \
 
 It runs every check a new offer runs: your tier's limit on active offers, the
 token still payable, and the paid wallet's account for it. It keeps its
-payout address, which never changes: if that address is no longer the team
-wallet nor a payee the team wallet approves on a live plan, it is refused
-with `receiver_approval_required`, and a new offer pays the address you want.
+payout address: if that address is no longer the team wallet nor a payee
+the team wallet approves on a live plan, it is refused with
+`receiver_approval_required`. Move it to an approved address in the
+dashboard, then activate it.
 Purchases stay as they were. An offer that stops with its plans, in an
 access whose plans have all stopped, is refused with `offer_plans_stopped`:
 set `stops_with_plans` to false first, or add a live plan to its access. Setting it to false alone does not
