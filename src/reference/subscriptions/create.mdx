@@ -34,7 +34,7 @@ const { subscription, transaction, terms, costs } =
     await mesub.subscriptions.create({
         plan: 'pro',
         wallet, // the wallet that signs and pays
-        external_id: 'user_42', // optional: your own id for this customer
+        external_id: 'user_42', // your own id for this customer: always send it
         email: 'ada@example.com', // optional: where their notices go
     });
 ```
@@ -90,7 +90,9 @@ const data = await response.json();
     "terms": {
         "message": "Mesub: the terms of the subscription...\nAmount: 9.99 USDC every month\n...",
         "expires_at": "2026-01-01T00:05:00.000Z"
-    }
+    },
+    "trial_days": null,
+    "no_charge_until": null
 }
 ```
 ```json title="400" lines=false

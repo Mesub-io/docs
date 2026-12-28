@@ -1,0 +1,94 @@
+---
+$schema: https://holocron.so/frontmatter.json
+title: "subscription.trial_converted"
+sidebarTitle: "subscription.trial_converted"
+description: "subscription.trial_converted webhook from Mesub: The first charge after a free trial went through: the customer pays from now on. Sent once, on the first..."
+hideTitle: true
+gridGap: 36
+---
+
+import { Endpoint } from '../../components/api/endpoint'
+import { More } from '../../components/api/more'
+
+<Aside full>
+
+<RequestExample>
+
+```json title="Payload" lines=false
+{
+    "id": "evt_cmg1x0evt0001",
+    "object": "event",
+    "type": "subscription.trial_converted",
+    "created_at": "2026-01-08T00:01:05.000Z",
+    "network": "mainnet-beta",
+    "api_version": "2026-10-02",
+    "sequence": 5,
+    "data": {
+        "id": "cmg1x0abc0001",
+        "status": "active",
+        "paused": false,
+        "end_reason": null,
+        "late_reason": null,
+        "stop_reason": null,
+        "reopened_at": null,
+        "access": true,
+        "payment_status": "paid",
+        "blocked_since": null,
+        "blocked_reason": null,
+        "plan": "pro",
+        "wallet": "9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin",
+        "email": "subscriber@example.com",
+        "external_id": "user_123",
+        "current_period_start": "2026-01-08T00:00:05.000Z",
+        "current_period_end": "2026-02-07T00:00:05.000Z",
+        "next_charge_at": "2026-02-07T00:00:05.000Z",
+        "next_retry_at": null,
+        "retry_deadline": null,
+        "next_retry_number": null,
+        "retries_allowed": null,
+        "access_until": "2026-02-07T00:00:05.000Z",
+        "trial_days": 7,
+        "trial_ends_at": "2026-01-08T00:00:05.000Z",
+        "closable": false,
+        "closable_from": null,
+        "created_at": "2026-01-01T00:00:00.000Z",
+        "confirmed_at": "2026-01-01T00:00:05.000Z",
+        "deposit": {
+            "paid_by": "wallet",
+            "comes_back_to": "wallet"
+        }
+    },
+    "detail": {}
+}
+```
+```ts title="@mesub/node" lines=false
+import { Mesub } from '@mesub/node';
+
+const mesub = new Mesub(); // reads MESUB_API_KEY and MESUB_WEBHOOK_SECRET
+
+// rawBody: the exact bytes received, never a parsed and rewritten body
+const event = await mesub.webhooks.verify(rawBody, headers);
+
+if (event.type === 'subscription.trial_converted') {
+    // event.id names the event, event.delivery_id the delivery (webhook-id)
+    // event.data is the subscription, event.detail the event's own
+}
+```
+
+</RequestExample>
+
+</Aside>
+
+<Endpoint id="webhook_subscription_trial_converted">
+
+The first charge after a free trial went through: the customer pays from now on. Sent once, on the first charge that does, a retry included.
+
+<More>
+
+`subscription.renewed` comes just before it, with a lower `sequence`, for the payment itself: count your revenue from that one, and your conversions from this one.
+
+Mesub posts this to every endpoint of the project subscribed to it. Answer with a 2xx within 10 seconds.
+
+</More>
+
+</Endpoint>
