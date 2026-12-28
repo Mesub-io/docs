@@ -166,6 +166,8 @@
                       "current_period_end": "2026-01-31T00:00:00.000Z",
                       "cancelled_at": null,
                       "access_until": "2026-01-31T00:00:00.000Z",
+                      "trial_days": null,
+                      "trial_ends_at": null,
                       "closable": false,
                       "closable_from": null,
                       "next_charge_at": "2026-01-31T00:00:00.000Z",
@@ -194,6 +196,8 @@
                       "current_period_end": "2026-01-31T00:00:00.000Z",
                       "cancelled_at": null,
                       "access_until": "2026-02-03T00:06:00.000Z",
+                      "trial_days": null,
+                      "trial_ends_at": null,
                       "closable": false,
                       "closable_from": null,
                       "next_charge_at": "2026-01-31T00:12:00.000Z",
@@ -222,6 +226,8 @@
                       "current_period_end": null,
                       "cancelled_at": null,
                       "access_until": null,
+                      "trial_days": null,
+                      "trial_ends_at": null,
                       "closable": false,
                       "closable_from": null,
                       "next_charge_at": null,
@@ -252,6 +258,8 @@
                           "current_period_end": "2026-01-31T00:00:00.000Z",
                           "cancelled_at": null,
                           "access_until": "2026-01-31T00:00:00.000Z",
+                          "trial_days": null,
+                          "trial_ends_at": null,
                           "closable": false,
                           "closable_from": null,
                           "next_charge_at": "2026-01-31T00:00:00.000Z",
@@ -283,6 +291,8 @@
                       "current_period_end": null,
                       "cancelled_at": null,
                       "access_until": null,
+                      "trial_days": null,
+                      "trial_ends_at": null,
                       "closable": false,
                       "closable_from": null,
                       "next_charge_at": null,
@@ -552,6 +562,7 @@
                         "verified": true
                       },
                       "period_hours": 720,
+                      "trial_days": null,
                       "network": "mainnet-beta",
                       "status": "active",
                       "available": true,
@@ -576,6 +587,7 @@
                         "verified": true
                       },
                       "period_hours": 720,
+                      "trial_days": null,
                       "network": "mainnet-beta",
                       "status": "active",
                       "available": true,
@@ -805,6 +817,7 @@
                     "verified": true
                   },
                   "period_hours": 720,
+                  "trial_days": null,
                   "network": "mainnet-beta",
                   "status": "active",
                   "available": true,
@@ -1758,6 +1771,21 @@
                 "retryable": false
               },
               {
+                "code": "mint_transfer_fee",
+                "when": "The token takes a fee on every transfer, or its issuer has scheduled one: a purchase pays the whole price or nothing, so none could be paid in it.",
+                "retryable": false
+              },
+              {
+                "code": "mint_hook_authority",
+                "when": "The token's issuer can add its own program to every transfer at any time, and Mesub does not vouch for the token, so Mesub cannot pay the network fee of a purchase in it (USDG is one).",
+                "retryable": false
+              },
+              {
+                "code": "mint_permanent_delegate",
+                "when": "The token's issuer can move or burn any holder's tokens at any time (a Token-2022 permanent delegate), and Mesub does not vouch for the token, so a buyer's payment could fail by its doing.",
+                "retryable": false
+              },
+              {
                 "code": "receiver_account_missing",
                 "when": "The wallet the offer pays has no account for its token, so it could take no payment. Open the account from the dashboard, its rent paid once, then try again.",
                 "retryable": false
@@ -1771,12 +1799,17 @@
                 "code": "receiver_account_confidential_only",
                 "when": "The wallet the offer pays takes confidential transfers only in that token.",
                 "retryable": false
+              },
+              {
+                "code": "price_below_rent",
+                "when": "The offer is priced in SOL and the wallet it pays holds so little that a payment would leave it under the minimum every Solana wallet must keep, which the network refuses. The body adds `payout`, the wallet, and `held`, `price`, `minimum` and `missing`, in lamports, as strings: send at least `missing` to that wallet, or raise the price.",
+                "retryable": false
               }
             ],
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "$ref": "#/components/schemas/OfferConflict"
                 },
                 "example": {
                   "statusCode": 409,
@@ -1856,7 +1889,7 @@
           {
             "lang": "TypeScript",
             "label": "@mesub/node",
-            "source": "import { Mesub } from '@mesub/node';\n\nconst mesub = new Mesub(); // reads MESUB_API_KEY\n\nconst { subscription, transaction, terms, costs } =\n    await mesub.subscriptions.create({\n        plan: 'pro',\n        wallet, // the wallet that signs and pays\n        external_id: 'user_42', // optional: your own id for this customer\n        email: 'ada@example.com', // optional: where their notices go\n    });"
+            "source": "import { Mesub } from '@mesub/node';\n\nconst mesub = new Mesub(); // reads MESUB_API_KEY\n\nconst { subscription, transaction, terms, costs } =\n    await mesub.subscriptions.create({\n        plan: 'pro',\n        wallet, // the wallet that signs and pays\n        external_id: 'user_42', // your own id for this customer: always send it\n        email: 'ada@example.com', // optional: where their notices go\n    });"
           }
         ],
         "requestBody": {
@@ -1881,7 +1914,7 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 255,
-                    "description": "Your own id for this customer, handed back as given. It is how `GET /v1/access` finds them later, whichever wallet pays.",
+                    "description": "Your own id for this customer, handed back as given. Always send it: it is how `GET /v1/access` finds them later, whichever wallet pays, and how Mesub knows them on another wallet. A plan then gives them one free trial, and they cannot pay twice while a payment of theirs waits for its confirmation.",
                     "pattern": "^[^\\u0000-\\u001f\\u007f]*$"
                   },
                   "email": {
@@ -1890,6 +1923,15 @@
                     "maxLength": 254,
                     "pattern": "^[^\\s\"\\\\(),:;<>@[\\]]+@[^\\s\"\\\\(),:;<>@[\\]]+$",
                     "description": "Where the customer's notices go. Not verified by Mesub. Trimmed and lowercased. A plain address: no quotes, backslashes or spaces, and the domain as registered, in Unicode or in punycode."
+                  },
+                  "trial_days": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "The free trial of this subscription, in whole days, in place of the plan's: `0` for none, left out for the plan's own (`Plan.trial_days`). Kept by every fresh transaction of this subscription. Any length above `0` needs `trial` in `Mesub-Client-Features`, and one the plan can give, 730 days at most (`trial_length_unavailable` names the nearest). The plan's own trial is for new subscribers: a wallet that had this subscription before starts one only when you ask for it here, once its former subscription is closed on Solana."
+                  },
+                  "reopen": {
+                    "type": "boolean",
+                    "description": "`true` lets back a customer you stopped ([Stop](/reference/subscriptions/stop)), once this subscription is signed and confirmed: until then the stop stands. Not needed once you [reopened](/reference/subscriptions/reopen) it. When what they held is not over, nothing is paid now: they go on with it, and the next charge keeps its date. Those days stay with the wallet that paid for them: on another wallet, they start over and pay a full period now, with no new free trial unless you ask for one, or named no `external_id`. It changes nothing for a customer you did not stop. Decide it on your server, never from what a browser sends."
                   }
                 }
               },
@@ -1935,7 +1977,9 @@
                   "terms": {
                     "message": "Mesub: the terms of the subscription...\nAmount: 9.99 USDC every month\n...",
                     "expires_at": "2026-01-01T00:05:00.000Z"
-                  }
+                  },
+                  "trial_days": null,
+                  "no_charge_until": null
                 }
               }
             },
@@ -1974,12 +2018,17 @@
                 "code": "unsupported_version",
                 "when": "`Mesub-Version` names a version this API does not serve. The message lists the ones it does.",
                 "retryable": false
+              },
+              {
+                "code": "trial_length_unavailable",
+                "when": "The plan's free trial leaves no room to retry its first charge before a billing period on Solana ends, ends too late for the plan, or is longer than 730 days. The body adds `shorter_trial_days` and `longer_trial_days` (see `TrialLengthError`). Nothing was signed or charged.",
+                "retryable": false
               }
             ],
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "$ref": "#/components/schemas/TrialLengthError"
                 },
                 "example": {
                   "statusCode": 400,
@@ -2127,6 +2176,11 @@
                 "retryable": false
               },
               {
+                "code": "transaction_refused",
+                "when": "An earlier payment or free trial of this wallet never reached Solana, and the wallet has a subscription to this plan that was not made through Mesub: the network would refuse another one. Nothing was built or sent. Cancel that one in the wallet and close it, then subscribe again.",
+                "retryable": false
+              },
+              {
                 "code": "subscription_cancelled",
                 "when": "The wallet's subscription to this plan is cancelled. The body adds `subscription_id`, `can_resume` and `closable_from` (see `SubscribeConflict`): resume it while it runs, or close it, from `closable_from` when that is set, then subscribe again.",
                 "retryable": false
@@ -2138,7 +2192,7 @@
               },
               {
                 "code": "insufficient_balance",
-                "when": "The wallet holds less of the plan's token than the first period costs.",
+                "when": "The wallet holds less of the plan's token than the first period costs. On a checkout with a free trial, only when the wallet has no account for that token.",
                 "retryable": false
               },
               {
@@ -2158,7 +2212,7 @@
               },
               {
                 "code": "plan_sunset",
-                "when": "The plan takes no new subscribers.",
+                "when": "The plan takes no new subscribers: its merchant closed it, or it gives a free trial that nobody can start for now.",
                 "retryable": false
               },
               {
@@ -2183,7 +2237,17 @@
               },
               {
                 "code": "subscription_stopped",
-                "when": "The wallet's subscription stopped after missed payments, and its authorisation is cancelled.",
+                "when": "The wallet's subscription stopped after missed payments, and its authorisation is cancelled. Or the merchant stopped it and lets it back, but its authorisation is over on Solana before the end of a period already paid. The message says from when to subscribe again.",
+                "retryable": false
+              },
+              {
+                "code": "stopped_by_merchant",
+                "when": "The merchant stopped this wallet's subscription to the plan, or this `external_id`'s on another wallet. It lasts once that subscription is cancelled or closed, until the merchant lets them back.",
+                "retryable": false
+              },
+              {
+                "code": "not_awaiting_signature",
+                "when": "You stopped this customer while this call was opening their checkout, for instance again while `reopen: true` let them back. This call built nothing, and the stop stands. To let them back, send the call again with `reopen: true`.",
                 "retryable": false
               },
               {
@@ -2203,7 +2267,7 @@
               },
               {
                 "code": "comeback_in_flight",
-                "when": "A return to this plan may still land. Ask again later.",
+                "when": "A return to this plan may still land, or a checkout this wallet signed before you stopped it. Ask again in a minute: until it is known, a new one could be a second payment.",
                 "retryable": true
               },
               {
@@ -2264,6 +2328,16 @@
               {
                 "code": "lifetime_access_held",
                 "when": "The customer named by `external_id` bought lifetime access to what this plan grants: there is nothing to subscribe to.",
+                "retryable": false
+              },
+              {
+                "code": "trial_client_outdated",
+                "when": "This checkout starts with a free trial, and the call does not announce `trial` in `Mesub-Client-Features`. Nothing was built, and no checkout that charges is given in its place: update your client, or have it announce `trial`.",
+                "retryable": false
+              },
+              {
+                "code": "trial_not_available",
+                "when": "A free trial was asked for a wallet that comes back to a stopped subscription, which keeps the periods it had on Solana. Ask again without a trial.",
                 "retryable": false
               }
             ],
@@ -2361,7 +2435,7 @@
             "x-codes": [
               {
                 "code": "network_unavailable",
-                "when": "The Solana network does not answer. `Retry-After` says when to come back.",
+                "when": "The Solana network does not answer, or a payment this customer already signed waits for its confirmation, on this wallet or on another one of the same `external_id`: do not have them pay again. `Retry-After` says when to come back.",
                 "retryable": true
               },
               {
@@ -2390,6 +2464,9 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/MesubVersion"
+          },
+          {
+            "$ref": "#/components/parameters/MesubClientFeatures"
           }
         ]
       },
@@ -2502,6 +2579,7 @@
                       "end_reason": null,
                       "late_reason": null,
                       "stop_reason": null,
+                      "reopened_at": null,
                       "access": true,
                       "payment_status": "paid",
                       "blocked_since": null,
@@ -2518,6 +2596,8 @@
                       "next_retry_number": null,
                       "retries_allowed": null,
                       "access_until": "2026-01-31T00:00:00.000Z",
+                      "trial_days": null,
+                      "trial_ends_at": null,
                       "closable": false,
                       "closable_from": null,
                       "created_at": "2026-01-01T00:00:00.000Z",
@@ -2761,6 +2841,9 @@
             "$ref": "#/components/parameters/MesubVersion"
           },
           {
+            "$ref": "#/components/parameters/MesubClientFeatures"
+          },
+          {
             "name": "id",
             "in": "path",
             "required": true,
@@ -2804,7 +2887,9 @@
                   "terms": {
                     "message": "Mesub: the terms of the subscription...\nAmount: 9.99 USDC every month\n...",
                     "expires_at": "2026-01-01T00:05:00.000Z"
-                  }
+                  },
+                  "trial_days": null,
+                  "no_charge_until": null
                 }
               }
             },
@@ -2843,12 +2928,17 @@
                 "code": "mint_not_on_chain",
                 "when": "The plan's token does not exist on chain.",
                 "retryable": false
+              },
+              {
+                "code": "trial_length_unavailable",
+                "when": "The plan's free trial leaves no room to retry its first charge before a billing period on Solana ends, ends too late for the plan, or is longer than 730 days. The body adds `shorter_trial_days` and `longer_trial_days` (see `TrialLengthError`). Nothing was signed or charged.",
+                "retryable": false
               }
             ],
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "$ref": "#/components/schemas/TrialLengthError"
                 },
                 "example": {
                   "statusCode": 400,
@@ -2996,8 +3086,13 @@
                 "retryable": false
               },
               {
+                "code": "stopped_by_merchant",
+                "when": "You stopped this customer after they signed this checkout, so nothing more is built for it. What they signed may still be paid: [Retrieve](/reference/subscriptions/retrieve) the subscription to know, usually within a few minutes.",
+                "retryable": false
+              },
+              {
                 "code": "plan_sunset",
-                "when": "The plan takes no new subscribers.",
+                "when": "The plan takes no new subscribers: its merchant closed it, or it gives a free trial that nobody can start for now.",
                 "retryable": false
               },
               {
@@ -3022,7 +3117,7 @@
               },
               {
                 "code": "insufficient_balance",
-                "when": "The wallet holds less of the plan's token than the first period costs.",
+                "when": "The wallet holds less of the plan's token than the first period costs. On a checkout with a free trial, only when the wallet has no account for that token.",
                 "retryable": false
               },
               {
@@ -3041,6 +3136,11 @@
                 "retryable": false
               },
               {
+                "code": "transaction_refused",
+                "when": "An earlier payment or free trial of this wallet never reached Solana, and the wallet has a subscription to this plan that was not made through Mesub: the network would refuse another one. Nothing was built or sent. Cancel that one in the wallet and close it, then subscribe again.",
+                "retryable": false
+              },
+              {
                 "code": "subscription_cancelled",
                 "when": "Another subscription of this wallet to this plan landed meanwhile, and is cancelled now. The body adds `subscription_id`, `can_resume` and `closable_from` (see `SubscribeConflict`).",
                 "retryable": false
@@ -3052,7 +3152,7 @@
               },
               {
                 "code": "subscription_stopped",
-                "when": "The wallet's subscription stopped after missed payments, and its authorisation is cancelled.",
+                "when": "The wallet's subscription stopped after missed payments, and its authorisation is cancelled. Or the merchant stopped it and lets it back, but its authorisation is over on Solana before the end of a period already paid. The message says from when to subscribe again.",
                 "retryable": false
               },
               {
@@ -3072,7 +3172,7 @@
               },
               {
                 "code": "comeback_in_flight",
-                "when": "A return to this plan may still land. Ask again later.",
+                "when": "A return to this plan may still land. Or this checkout was signed before its customer was stopped: let back since, they come back with a new one, once it is known whether this one was paid. Ask again in a minute.",
                 "retryable": true
               },
               {
@@ -3123,6 +3223,11 @@
               {
                 "code": "lifetime_access_held",
                 "when": "The customer named by `external_id` bought lifetime access to what this plan grants: there is nothing to subscribe to.",
+                "retryable": false
+              },
+              {
+                "code": "trial_client_outdated",
+                "when": "This checkout starts with a free trial, and the call does not announce `trial` in `Mesub-Client-Features`. Nothing was built, and no checkout that charges is given in its place: update your client, or have it announce `trial`.",
                 "retryable": false
               }
             ],
@@ -3212,7 +3317,7 @@
             "x-codes": [
               {
                 "code": "network_unavailable",
-                "when": "The Solana network does not answer. `Retry-After` says when to come back.",
+                "when": "The Solana network does not answer, or a payment this customer already signed waits for its confirmation, on this wallet or on another one of the same `external_id`: do not have them pay again. `Retry-After` says when to come back.",
                 "retryable": true
               },
               {
@@ -3308,7 +3413,7 @@
         },
         "responses": {
           "201": {
-            "description": "The subscription as it now stands: `active` when it landed. With a `reason` and its `reason_code`, nothing was settled: still `pending` when nothing landed, `failed` when what landed is not what Mesub built. The codes this route answers today: `transaction_failed`, `transaction_expired`, `nothing_landed`, `subscription_mismatch`, `subscription_remade`, `earlier_subscription_running`, `not_our_transaction`, `dev_not_running`.",
+            "description": "The subscription as it now stands: `active` when it landed. With a `reason` and its `reason_code`, nothing was settled: still `pending` when nothing landed, `failed` when what landed is not what Mesub built. The codes this route answers today: `transaction_failed`, `transaction_expired`, `nothing_landed`, `subscription_mismatch`, `subscription_remade`, `earlier_subscription_running`, `not_our_transaction`, `dev_not_running`, `trial_unverified`, `return_unverified`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3324,6 +3429,7 @@
                         "end_reason": null,
                         "late_reason": null,
                         "stop_reason": null,
+                        "reopened_at": null,
                         "access": true,
                         "payment_status": "paid",
                         "blocked_since": null,
@@ -3340,6 +3446,8 @@
                         "next_retry_number": null,
                         "retries_allowed": null,
                         "access_until": "2026-01-31T00:00:00.000Z",
+                        "trial_days": null,
+                        "trial_ends_at": null,
                         "closable": false,
                         "closable_from": null,
                         "created_at": "2026-01-01T00:00:00.000Z",
@@ -3360,6 +3468,7 @@
                         "end_reason": null,
                         "late_reason": null,
                         "stop_reason": null,
+                        "reopened_at": null,
                         "access": false,
                         "payment_status": "none",
                         "blocked_since": null,
@@ -3376,6 +3485,8 @@
                         "next_retry_number": null,
                         "retries_allowed": null,
                         "access_until": null,
+                        "trial_days": null,
+                        "trial_ends_at": null,
                         "closable": false,
                         "closable_from": null,
                         "created_at": "2026-01-01T00:00:00.000Z",
@@ -3434,12 +3545,17 @@
                 "code": "sponsor_refused",
                 "when": "Mesub's fee payer refused to pay for this transaction. Nothing was sent: ask for a new transaction.",
                 "retryable": false
+              },
+              {
+                "code": "trial_length_unavailable",
+                "when": "The plan's free trial leaves no room to retry its first charge before a billing period on Solana ends, ends too late for the plan, or is longer than 730 days. The body adds `shorter_trial_days` and `longer_trial_days` (see `TrialLengthError`). Nothing was signed or charged.",
+                "retryable": false
               }
             ],
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "$ref": "#/components/schemas/TrialLengthError"
                 },
                 "example": {
                   "statusCode": 400,
@@ -3640,7 +3756,7 @@
             "x-codes": [
               {
                 "code": "not_awaiting_signature",
-                "when": "The subscription is no longer waiting for a signature: settled, expired or failed.",
+                "when": "The subscription is no longer waiting for a signature: settled, expired or failed. Or you stopped its customer while this call was being signed: it was not sent.",
                 "retryable": false
               },
               {
@@ -3650,7 +3766,7 @@
               },
               {
                 "code": "terms_changed",
-                "when": "Newer terms were handed out, or the plan changed since they were signed, its end date come too close for the second charge they name included. Create again.",
+                "when": "Newer terms were handed out, or the plan changed since they were signed, its end date come too close for the second charge they name included. Or they give a free trial, and this customer had the plan on another wallet since. Create again.",
                 "retryable": false
               },
               {
@@ -3675,7 +3791,7 @@
               },
               {
                 "code": "subscription_stopped",
-                "when": "The wallet's subscription stopped after missed payments, and its authorisation is cancelled.",
+                "when": "The wallet's subscription stopped after missed payments, and its authorisation is cancelled. Or the merchant stopped it and lets it back, but its authorisation is over on Solana before the end of a period already paid. The message says from when to subscribe again.",
                 "retryable": false
               },
               {
@@ -3694,8 +3810,13 @@
                 "retryable": false
               },
               {
+                "code": "stopped_by_merchant",
+                "when": "You stopped this customer after they signed this checkout: this transaction was not sent. One sent before may still be paid: [Retrieve](/reference/subscriptions/retrieve) the subscription to know, usually within a few minutes.",
+                "retryable": false
+              },
+              {
                 "code": "comeback_in_flight",
-                "when": "A return to this plan may still land. Ask again later.",
+                "when": "A return to this plan may still land. Or this checkout was signed before its customer was stopped: let back since, they come back with a new one. Ask again in a minute.",
                 "retryable": true
               },
               {
@@ -3880,7 +4001,7 @@
             "x-codes": [
               {
                 "code": "network_unavailable",
-                "when": "The Solana network does not answer. `Retry-After` says when to come back.",
+                "when": "The Solana network does not answer, or a payment this customer already signed waits for its confirmation, on this wallet or on another one of the same `external_id`: do not have them pay again. `Retry-After` says when to come back.",
                 "retryable": true
               },
               {
@@ -3964,6 +4085,7 @@
                   "end_reason": null,
                   "late_reason": null,
                   "stop_reason": null,
+                  "reopened_at": null,
                   "access": true,
                   "payment_status": "paid",
                   "blocked_since": null,
@@ -3980,6 +4102,8 @@
                   "next_retry_number": null,
                   "retries_allowed": null,
                   "access_until": "2026-01-31T00:00:00.000Z",
+                  "trial_days": null,
+                  "trial_ends_at": null,
                   "closable": false,
                   "closable_from": null,
                   "created_at": "2026-01-01T00:00:00.000Z",
@@ -4537,6 +4661,7 @@
                   "end_reason": null,
                   "late_reason": "insufficient_balance",
                   "stop_reason": null,
+                  "reopened_at": null,
                   "access": true,
                   "payment_status": "late",
                   "blocked_since": null,
@@ -4553,6 +4678,8 @@
                   "next_retry_number": 1,
                   "retries_allowed": 3,
                   "access_until": "2026-01-31T00:00:00.000Z",
+                  "trial_days": null,
+                  "trial_ends_at": null,
                   "closable": false,
                   "closable_from": null,
                   "created_at": "2026-01-01T00:00:00.000Z",
@@ -4900,6 +5027,670 @@
               },
               "Retry-After": {
                 "$ref": "#/components/headers/RetryAfter"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/subscriptions/{id}/stop": {
+      "post": {
+        "tags": ["Subscriptions"],
+        "summary": "Stop a subscription",
+        "operationId": "stopSubscription",
+        "description": "Stops one of your subscribers, for good: Mesub charges nothing more, and refunds nothing. You say when their access ends.\n\nThey do not come back on their own. Their open checkouts of this plan expire, but for one below, and neither their wallet nor the same `external_id` on another wallet subscribes to the plan again (`stopped_by_merchant`), even once the subscription is cancelled or closed. To let them back, [reopen](/reference/subscriptions/reopen) the subscription: they subscribe again from your page. Or [create](/reference/subscriptions/create) the new one yourself with `reopen: true`. Without an `external_id`, only the wallet is known: the same person can subscribe with another one.\n\nA subscription that is late, or that stopped after missed payments, can be stopped too, which keeps its customer out. So can a cancelled one that still runs: it stays `cancelled`, with `stop_reason` at `merchant`.\n\nCalled again, it answers the same, and takes back a reopening nobody used yet. It can bring the end of the access forward, never put it back: `period_end` after `now` changes nothing.\n\nA checkout they had already signed may still be paid on Solana. It stays `pending`, usually for a few minutes, until Mesub knows. If it was paid, it becomes a subscription `stopped` like this one, with `subscription.stopped`: it is never charged again, and its `access` lasts for the days paid. Stop it with `now` to end them sooner. If it started a free trial, it becomes `stopped` too, without access. If nothing landed, it becomes `expired`.\n\nThe authorisation stays open on Solana until the subscriber cancels it, and the wallet that owns the plan could still charge it until then. Mesub mails the subscriber to say so, when it knows their address.",
+        "x-mesub": {
+          "href": "reference/subscriptions/stop",
+          "limit": "60 calls a minute per API key",
+          "confirm": "This stops a real subscription: its customer is never charged again, and cannot subscribe again until you let them back."
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/MesubVersion"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The subscription's id, as `POST /v1/subscriptions` answered it.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "cmg1x0abc0001"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The subscription is stopped. As [Retrieve a subscription](/reference/subscriptions/retrieve) answers it, with the days of access the stop took.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoppedSubscription"
+                },
+                "example": {
+                  "subscription": {
+                    "id": "cmg1x0abc0001",
+                    "status": "stopped",
+                    "paused": false,
+                    "end_reason": null,
+                    "late_reason": null,
+                    "stop_reason": "merchant",
+                    "reopened_at": null,
+                    "access": false,
+                    "payment_status": "none",
+                    "blocked_since": null,
+                    "blocked_reason": null,
+                    "plan": "pro",
+                    "wallet": "9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin",
+                    "email": "ada@example.com",
+                    "external_id": "user_42",
+                    "current_period_start": "2026-01-01T00:00:00.000Z",
+                    "current_period_end": "2026-01-31T00:00:00.000Z",
+                    "next_charge_at": null,
+                    "next_retry_at": null,
+                    "retry_deadline": null,
+                    "next_retry_number": null,
+                    "retries_allowed": null,
+                    "access_until": null,
+                    "trial_days": null,
+                    "trial_ends_at": null,
+                    "closable": false,
+                    "closable_from": null,
+                    "created_at": "2026-01-01T00:00:00.000Z",
+                    "confirmed_at": "2026-01-01T00:00:05.000Z",
+                    "deposit": {
+                      "paid_by": "wallet",
+                      "comes_back_to": "wallet"
+                    }
+                  },
+                  "cut": {
+                    "kind": "paid",
+                    "from": "2026-01-15T00:00:00.000Z",
+                    "until": "2026-01-31T00:00:00.000Z"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Mesub-Version": {
+                "$ref": "#/components/headers/MesubVersion"
+              },
+              "Mesub-Request-Id": {
+                "$ref": "#/components/headers/MesubRequestId"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimitLimit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimitRemaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimitReset"
+              }
+            }
+          },
+          "400": {
+            "description": "The request was refused as written.",
+            "x-codes": [
+              {
+                "code": "invalid_request",
+                "when": "`access` is missing, or neither `now` nor `period_end`.",
+                "retryable": false
+              },
+              {
+                "code": "unsupported_version",
+                "when": "`Mesub-Version` names a version this API does not serve. The message lists the ones it does.",
+                "retryable": false
+              }
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "statusCode": 400,
+                  "message": ["access must be one of now, period_end"],
+                  "error": "Bad Request",
+                  "code": "invalid_request",
+                  "retryable": false,
+                  "request_id": "req_7Hq2LxVb9TzK4mWc1RpN6sYd"
+                }
+              }
+            },
+            "headers": {
+              "Mesub-Version": {
+                "$ref": "#/components/headers/MesubVersion"
+              },
+              "Mesub-Request-Id": {
+                "$ref": "#/components/headers/MesubRequestId"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimitLimit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimitRemaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimitReset"
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong.",
+            "x-codes": [
+              {
+                "code": "missing_api_key",
+                "when": "No `Authorization: Bearer` header carrying an API key.",
+                "retryable": false
+              },
+              {
+                "code": "invalid_api_key",
+                "when": "Not a key Mesub issued, or one rotated since.",
+                "retryable": false
+              }
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "statusCode": 401,
+                  "message": "Send your API key as a bearer token.",
+                  "error": "Unauthorized",
+                  "code": "missing_api_key",
+                  "retryable": false,
+                  "request_id": "req_7Hq2LxVb9TzK4mWc1RpN6sYd"
+                }
+              }
+            },
+            "headers": {
+              "Mesub-Version": {
+                "$ref": "#/components/headers/MesubVersion"
+              },
+              "Mesub-Request-Id": {
+                "$ref": "#/components/headers/MesubRequestId"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimitLimit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimitRemaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimitReset"
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing of your project at that address.",
+            "x-codes": [
+              {
+                "code": "subscription_not_found",
+                "when": "No subscription of your project under that id.",
+                "retryable": false
+              }
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "statusCode": 404,
+                  "message": "No subscription of yours under that id.",
+                  "error": "Not Found",
+                  "code": "subscription_not_found",
+                  "retryable": false,
+                  "request_id": "req_7Hq2LxVb9TzK4mWc1RpN6sYd"
+                }
+              }
+            },
+            "headers": {
+              "Mesub-Version": {
+                "$ref": "#/components/headers/MesubVersion"
+              },
+              "Mesub-Request-Id": {
+                "$ref": "#/components/headers/MesubRequestId"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimitLimit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimitRemaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimitReset"
+              }
+            }
+          },
+          "409": {
+            "description": "Nothing was stopped.",
+            "x-codes": [
+              {
+                "code": "subscription_not_active",
+                "when": "Nothing is left to stop: the subscription is over, it is a checkout, which is no subscription yet or never became one, or its customer came back with a new one, which is the one to stop.",
+                "retryable": false
+              },
+              {
+                "code": "pull_running",
+                "when": "The subscription is being charged, or stopped, right now, and nothing was written. It is over in seconds as a rule, in 10 minutes at most: send the same request again after `Retry-After`, until it goes through.",
+                "retryable": true
+              }
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "statusCode": 409,
+                  "message": "This subscription is over already, so there is nothing to stop.",
+                  "error": "Conflict",
+                  "code": "subscription_not_active",
+                  "retryable": false,
+                  "request_id": "req_7Hq2LxVb9TzK4mWc1RpN6sYd"
+                }
+              }
+            },
+            "headers": {
+              "Mesub-Version": {
+                "$ref": "#/components/headers/MesubVersion"
+              },
+              "Mesub-Request-Id": {
+                "$ref": "#/components/headers/MesubRequestId"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimitLimit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimitRemaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimitReset"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfterWithSomeCodes"
+              }
+            }
+          },
+          "429": {
+            "description": "Too many calls.",
+            "headers": {
+              "Mesub-Version": {
+                "$ref": "#/components/headers/MesubVersion"
+              },
+              "Mesub-Request-Id": {
+                "$ref": "#/components/headers/MesubRequestId"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimitLimit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimitRemaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimitReset"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              }
+            },
+            "x-codes": [
+              {
+                "code": "rate_limited",
+                "when": "Too many calls this minute. `Retry-After` says when to come back.",
+                "retryable": true
+              }
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "statusCode": 429,
+                  "message": "ThrottlerException: Too Many Requests",
+                  "error": "Too Many Requests",
+                  "code": "rate_limited",
+                  "retryable": true,
+                  "request_id": "req_7Hq2LxVb9TzK4mWc1RpN6sYd"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["access"],
+                "properties": {
+                  "access": {
+                    "type": "string",
+                    "enum": ["now", "period_end"],
+                    "description": "When the subscriber loses the access. `now`: at once, days already paid for included, which nothing refunds. `period_end`: when the period they paid for, or their free trial, is over. At once too when they hold neither, as on a late payment."
+                  }
+                }
+              },
+              "example": {
+                "access": "period_end"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/subscriptions/{id}/reopen": {
+      "post": {
+        "tags": ["Subscriptions"],
+        "summary": "Reopen a subscription",
+        "operationId": "reopenSubscription",
+        "description": "Lets a customer you [stopped](/reference/subscriptions/stop) come back to its plan. Every stop that keeps them out of this plan is lifted: those of this wallet, and those of the same `external_id` on other wallets. If you stopped them on another plan too, they stay out of that one.\n\nNothing starts by itself: no charge, no access, no mail. The stopped subscription stays stopped. The customer subscribes again from your page, as anyone does, or you [create](/reference/subscriptions/create) the subscription for them.\n\nOn the wallet that paid, they go on with the days they still hold: nothing is paid before `no_charge_until`. Those days stay with that wallet. On another wallet, they start over and pay a full period now: a new free trial is given there only when you ask for one, or when you named no `external_id`.\n\nA checkout they had signed before the stop stays stopped: they come back with a new one. On the wallet that signed it, a new checkout is refused with `comeback_in_flight` until Mesub knows whether it was paid, usually for a few minutes. If it was, they go on with the days it paid for.\n\nIt lasts until they come back, or until you stop one of their subscriptions to the plan again. `reopened_at` says it still stands. Called again, it answers the same.",
+        "x-mesub": {
+          "href": "reference/subscriptions/reopen",
+          "limit": "60 calls a minute per API key",
+          "confirm": "This lets a real customer you stopped subscribe again."
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/MesubVersion"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The subscription's id, as `POST /v1/subscriptions` answered it.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "cmg1x0abc0001"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The customer may come back. The subscription as [Retrieve a subscription](/reference/subscriptions/retrieve) answers it, with its `reopened_at`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReopenedSubscription"
+                },
+                "example": {
+                  "subscription": {
+                    "id": "cmg1x0abc0001",
+                    "status": "stopped",
+                    "paused": false,
+                    "end_reason": null,
+                    "late_reason": null,
+                    "stop_reason": "merchant",
+                    "reopened_at": "2026-01-20T00:00:00.000Z",
+                    "access": false,
+                    "payment_status": "none",
+                    "blocked_since": null,
+                    "blocked_reason": null,
+                    "plan": "pro",
+                    "wallet": "9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin",
+                    "email": "ada@example.com",
+                    "external_id": "user_42",
+                    "current_period_start": "2026-01-01T00:00:00.000Z",
+                    "current_period_end": "2026-01-31T00:00:00.000Z",
+                    "next_charge_at": null,
+                    "next_retry_at": null,
+                    "retry_deadline": null,
+                    "next_retry_number": null,
+                    "retries_allowed": null,
+                    "access_until": null,
+                    "trial_days": null,
+                    "trial_ends_at": null,
+                    "closable": false,
+                    "closable_from": null,
+                    "created_at": "2026-01-01T00:00:00.000Z",
+                    "confirmed_at": "2026-01-01T00:00:05.000Z",
+                    "deposit": {
+                      "paid_by": "wallet",
+                      "comes_back_to": "wallet"
+                    }
+                  },
+                  "reopened": 1
+                }
+              }
+            },
+            "headers": {
+              "Mesub-Version": {
+                "$ref": "#/components/headers/MesubVersion"
+              },
+              "Mesub-Request-Id": {
+                "$ref": "#/components/headers/MesubRequestId"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimitLimit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimitRemaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimitReset"
+              }
+            }
+          },
+          "400": {
+            "description": "The request was refused as written.",
+            "x-codes": [
+              {
+                "code": "unsupported_version",
+                "when": "`Mesub-Version` names a version this API does not serve. The message lists the ones it does.",
+                "retryable": false
+              }
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "statusCode": 400,
+                  "message": "Mesub-Version must be one of the versions this API serves: 2026-10-02.",
+                  "error": "Bad Request",
+                  "code": "unsupported_version",
+                  "retryable": false,
+                  "request_id": "req_7Hq2LxVb9TzK4mWc1RpN6sYd"
+                }
+              }
+            },
+            "headers": {
+              "Mesub-Version": {
+                "$ref": "#/components/headers/MesubVersion"
+              },
+              "Mesub-Request-Id": {
+                "$ref": "#/components/headers/MesubRequestId"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimitLimit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimitRemaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimitReset"
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong.",
+            "x-codes": [
+              {
+                "code": "missing_api_key",
+                "when": "No `Authorization: Bearer` header carrying an API key.",
+                "retryable": false
+              },
+              {
+                "code": "invalid_api_key",
+                "when": "Not a key Mesub issued, or one rotated since.",
+                "retryable": false
+              }
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "statusCode": 401,
+                  "message": "Send your API key as a bearer token.",
+                  "error": "Unauthorized",
+                  "code": "missing_api_key",
+                  "retryable": false,
+                  "request_id": "req_7Hq2LxVb9TzK4mWc1RpN6sYd"
+                }
+              }
+            },
+            "headers": {
+              "Mesub-Version": {
+                "$ref": "#/components/headers/MesubVersion"
+              },
+              "Mesub-Request-Id": {
+                "$ref": "#/components/headers/MesubRequestId"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimitLimit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimitRemaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimitReset"
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing of your project at that address.",
+            "x-codes": [
+              {
+                "code": "subscription_not_found",
+                "when": "No subscription of your project under that id.",
+                "retryable": false
+              }
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "statusCode": 404,
+                  "message": "No subscription of yours under that id.",
+                  "error": "Not Found",
+                  "code": "subscription_not_found",
+                  "retryable": false,
+                  "request_id": "req_7Hq2LxVb9TzK4mWc1RpN6sYd"
+                }
+              }
+            },
+            "headers": {
+              "Mesub-Version": {
+                "$ref": "#/components/headers/MesubVersion"
+              },
+              "Mesub-Request-Id": {
+                "$ref": "#/components/headers/MesubRequestId"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimitLimit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimitRemaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimitReset"
+              }
+            }
+          },
+          "409": {
+            "description": "Nothing was reopened.",
+            "x-codes": [
+              {
+                "code": "subscription_not_stopped",
+                "when": "You did not stop this subscription, so it keeps nobody out, or its customer came back over it with a new one, which is the one to reopen if you stopped it. One that stopped after missed payments needs no reopening: its customer subscribes again.",
+                "retryable": false
+              }
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "statusCode": 409,
+                  "message": "You did not stop this subscription, so its customer is not kept out by it.",
+                  "error": "Conflict",
+                  "code": "subscription_not_stopped",
+                  "retryable": false,
+                  "request_id": "req_7Hq2LxVb9TzK4mWc1RpN6sYd"
+                }
+              }
+            },
+            "headers": {
+              "Mesub-Version": {
+                "$ref": "#/components/headers/MesubVersion"
+              },
+              "Mesub-Request-Id": {
+                "$ref": "#/components/headers/MesubRequestId"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimitLimit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimitRemaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimitReset"
+              }
+            }
+          },
+          "429": {
+            "description": "Too many calls.",
+            "headers": {
+              "Mesub-Version": {
+                "$ref": "#/components/headers/MesubVersion"
+              },
+              "Mesub-Request-Id": {
+                "$ref": "#/components/headers/MesubRequestId"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimitLimit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimitRemaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimitReset"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              }
+            },
+            "x-codes": [
+              {
+                "code": "rate_limited",
+                "when": "Too many calls this minute. `Retry-After` says when to come back.",
+                "retryable": true
+              }
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "statusCode": 429,
+                  "message": "ThrottlerException: Too Many Requests",
+                  "error": "Too Many Requests",
+                  "code": "rate_limited",
+                  "retryable": true,
+                  "request_id": "req_7Hq2LxVb9TzK4mWc1RpN6sYd"
+                }
               }
             }
           }
@@ -5345,6 +6136,7 @@
                     "end_reason": null,
                     "late_reason": null,
                     "stop_reason": null,
+                    "reopened_at": null,
                     "access": true,
                     "payment_status": "paid",
                     "blocked_since": null,
@@ -5361,8 +6153,11 @@
                     "next_retry_number": null,
                     "retries_allowed": null,
                     "access_until": "2026-01-31T00:00:00.000Z",
+                    "trial_days": null,
+                    "trial_ends_at": null,
                     "closable": false,
                     "closable_from": "2026-01-31T00:00:00.000Z",
+                    "resume_until": "2026-01-31T00:00:00.000Z",
                     "created_at": "2026-01-01T00:00:00.000Z",
                     "confirmed_at": "2026-01-01T00:00:05.000Z",
                     "deposit": {
@@ -5672,7 +6467,7 @@
         "tags": ["Cancel, resume, close"],
         "summary": "Submit a cancellation",
         "operationId": "submitCancelSubscription",
-        "description": "Sends the cancel transaction the wallet signed first, when `POST .../cancel` answered `signs_first: \"wallet\"`: Mesub pays its network fee. Mesub holds it to the transaction it built, byte for byte: the wallet may only add a compute budget, within the priority fee Mesub pays, and Lighthouse assertions on the subscriber's own wallet, token account and mint, never on the clock. Mesub's fee payer signs it, Mesub sends it, then settles it as [the confirmation](/reference/manage/confirm-cancel) does, waiting for the chain up to 90 seconds. Safe to send again: the same transaction is settled again, never signed twice, and sent again only when it never reached the network.",
+        "description": "Sends the cancel transaction the wallet signed first, when `POST .../cancel` answered `signs_first: \"wallet\"`: Mesub pays its network fee. Mesub holds it to the transaction it built, byte for byte: the wallet may only add a compute budget, within the priority fee Mesub pays, and Lighthouse assertions on the subscriber's own wallet, token account and mint, never on the clock. The wallet may also put a newer blockhash in place of Mesub's, as some wallets do: Mesub takes it when it can read how long that blockhash lives, and refuses an older one as expired. Mesub's fee payer signs it, Mesub sends it, then settles it as [the confirmation](/reference/manage/confirm-cancel) does, waiting for the chain up to 90 seconds. Safe to send again: the same transaction is settled again, never signed twice, and sent again only when it never reached the network.",
         "x-mesub": {
           "href": "reference/manage/submit-cancel",
           "limit": "60 calls a minute per API key",
@@ -5742,6 +6537,7 @@
                     "end_reason": null,
                     "late_reason": null,
                     "stop_reason": null,
+                    "reopened_at": null,
                     "access": true,
                     "payment_status": "paid",
                     "blocked_since": null,
@@ -5758,8 +6554,11 @@
                     "next_retry_number": null,
                     "retries_allowed": null,
                     "access_until": "2026-01-31T00:00:00.000Z",
+                    "trial_days": null,
+                    "trial_ends_at": null,
                     "closable": false,
                     "closable_from": "2026-01-31T00:00:00.000Z",
+                    "resume_until": "2026-01-31T00:00:00.000Z",
                     "created_at": "2026-01-01T00:00:00.000Z",
                     "confirmed_at": "2026-01-01T00:00:05.000Z",
                     "deposit": {
@@ -5939,12 +6738,12 @@
             "x-codes": [
               {
                 "code": "transaction_not_built",
-                "when": "No cancel transaction was built for this subscription on that blockhash, or it is too old to find. Ask for a new one.",
+                "when": "No cancel transaction Mesub built for this subscription is the one signed, or it is too old to find. Ask for a new one.",
                 "retryable": false
               },
               {
                 "code": "transaction_expired",
-                "when": "Its blockhash died, or has too few blocks left to land once Mesub's fee payer signs, before it was sent. Nothing was sent: ask for a new transaction.",
+                "when": "Its blockhash died, or has too few blocks left to land once Mesub's fee payer signs, before it was sent. When the wallet put in a blockhash of its own, also when that blockhash is older than the one Mesub built on, or Mesub cannot read how long it has left: the next one of this kind, asked for within 10 minutes, is then built for the wallet to pay its network fee. Nothing was sent: ask for a new transaction.",
                 "retryable": false
               },
               {
@@ -6352,6 +7151,21 @@
                 "retryable": false
               },
               {
+                "code": "subscription_stopped",
+                "when": "It was resumed from the wallet, and Mesub does not know that resume to come before the end of its free trial, so it is stopped and Mesub charges nothing. Subscribe again. Or its merchant stopped it, then let its customer come back: they subscribe again instead.",
+                "retryable": false
+              },
+              {
+                "code": "stopped_by_merchant",
+                "when": "The merchant stopped it, and only the merchant can let the subscriber back.",
+                "retryable": false
+              },
+              {
+                "code": "resume_undated",
+                "when": "It was resumed from the wallet around the end of its free trial, and the chain does not say yet which came first. Nothing to sign: ask again in a moment. Mesub settles it about half an hour after that end, at the latest.",
+                "retryable": true
+              },
+              {
                 "code": "subscription_not_on_chain",
                 "when": "It is closed already, or gone from the chain.",
                 "retryable": false
@@ -6573,6 +7387,7 @@
                     "end_reason": null,
                     "late_reason": null,
                     "stop_reason": null,
+                    "reopened_at": null,
                     "access": true,
                     "payment_status": "paid",
                     "blocked_since": null,
@@ -6589,6 +7404,8 @@
                     "next_retry_number": null,
                     "retries_allowed": null,
                     "access_until": "2026-01-31T00:00:00.000Z",
+                    "trial_days": null,
+                    "trial_ends_at": null,
                     "closable": false,
                     "closable_from": null,
                     "created_at": "2026-01-01T00:00:00.000Z",
@@ -6858,7 +7675,7 @@
         "tags": ["Cancel, resume, close"],
         "summary": "Submit a resume",
         "operationId": "submitResumeSubscription",
-        "description": "Sends the resume transaction the wallet signed first, when `POST .../resume` answered `signs_first: \"wallet\"`: Mesub pays its network fee. Mesub holds it to the transaction it built, byte for byte: the wallet may only add a compute budget, within the priority fee Mesub pays, and Lighthouse assertions on the subscriber's own wallet, token account and mint, never on the clock. Mesub's fee payer signs it, Mesub sends it, then settles it as [the confirmation](/reference/manage/confirm-resume) does, waiting for the chain up to 90 seconds. Safe to send again: the same transaction is settled again, never signed twice, and sent again only when it never reached the network.",
+        "description": "Sends the resume transaction the wallet signed first, when `POST .../resume` answered `signs_first: \"wallet\"`: Mesub pays its network fee. Mesub holds it to the transaction it built, byte for byte: the wallet may only add a compute budget, within the priority fee Mesub pays, and Lighthouse assertions on the subscriber's own wallet, token account and mint, never on the clock. The wallet may also put a newer blockhash in place of Mesub's, as some wallets do: Mesub takes it when it can read how long that blockhash lives, and refuses an older one as expired. Mesub's fee payer signs it, Mesub sends it, then settles it as [the confirmation](/reference/manage/confirm-resume) does, waiting for the chain up to 90 seconds. Safe to send again: the same transaction is settled again, never signed twice, and sent again only when it never reached the network.",
         "x-mesub": {
           "href": "reference/manage/submit-resume",
           "limit": "60 calls a minute per API key",
@@ -6928,6 +7745,7 @@
                     "end_reason": null,
                     "late_reason": null,
                     "stop_reason": null,
+                    "reopened_at": null,
                     "access": true,
                     "payment_status": "paid",
                     "blocked_since": null,
@@ -6944,6 +7762,8 @@
                     "next_retry_number": null,
                     "retries_allowed": null,
                     "access_until": "2026-01-31T00:00:00.000Z",
+                    "trial_days": null,
+                    "trial_ends_at": null,
                     "closable": false,
                     "closable_from": null,
                     "created_at": "2026-01-01T00:00:00.000Z",
@@ -7125,12 +7945,12 @@
             "x-codes": [
               {
                 "code": "transaction_not_built",
-                "when": "No resume transaction was built for this subscription on that blockhash, or it is too old to find. Ask for a new one.",
+                "when": "No resume transaction Mesub built for this subscription is the one signed, or it is too old to find. Ask for a new one.",
                 "retryable": false
               },
               {
                 "code": "transaction_expired",
-                "when": "Its blockhash died, or has too few blocks left to land once Mesub's fee payer signs, before it was sent. Nothing was sent: ask for a new transaction.",
+                "when": "Its blockhash died, or has too few blocks left to land once Mesub's fee payer signs, before it was sent. When the wallet put in a blockhash of its own, also when that blockhash is older than the one Mesub built on, or Mesub cannot read how long it has left: the next one of this kind, asked for within 10 minutes, is then built for the wallet to pay its network fee. Nothing was sent: ask for a new transaction.",
                 "retryable": false
               },
               {
@@ -7744,6 +8564,7 @@
                     "end_reason": "closed",
                     "late_reason": null,
                     "stop_reason": null,
+                    "reopened_at": null,
                     "access": false,
                     "payment_status": "none",
                     "blocked_since": null,
@@ -7760,6 +8581,8 @@
                     "next_retry_number": null,
                     "retries_allowed": null,
                     "access_until": null,
+                    "trial_days": null,
+                    "trial_ends_at": null,
                     "closable": false,
                     "closable_from": null,
                     "created_at": "2026-01-01T00:00:00.000Z",
@@ -8071,7 +8894,7 @@
         "tags": ["Cancel, resume, close"],
         "summary": "Submit a close",
         "operationId": "submitCloseSubscription",
-        "description": "Sends the close transaction the wallet signed first, when `POST .../close` answered `signs_first: \"wallet\"`: Mesub pays its network fee. Mesub holds it to the transaction it built, byte for byte: the wallet may only add a compute budget, within the priority fee Mesub pays, and Lighthouse assertions on the subscriber's own wallet, token account and mint, never on the clock. Mesub's fee payer signs it, Mesub sends it, then settles it as [the confirmation](/reference/manage/confirm-close) does, waiting for the chain up to 90 seconds. Safe to send again: the same transaction is settled again, never signed twice, and sent again only when it never reached the network.",
+        "description": "Sends the close transaction the wallet signed first, when `POST .../close` answered `signs_first: \"wallet\"`: Mesub pays its network fee. Mesub holds it to the transaction it built, byte for byte: the wallet may only add a compute budget, within the priority fee Mesub pays, and Lighthouse assertions on the subscriber's own wallet, token account and mint, never on the clock. The wallet may also put a newer blockhash in place of Mesub's, as some wallets do: Mesub takes it when it can read how long that blockhash lives, and refuses an older one as expired. Mesub's fee payer signs it, Mesub sends it, then settles it as [the confirmation](/reference/manage/confirm-close) does, waiting for the chain up to 90 seconds. Safe to send again: the same transaction is settled again, never signed twice, and sent again only when it never reached the network.",
         "x-mesub": {
           "href": "reference/manage/submit-close",
           "limit": "60 calls a minute per API key",
@@ -8141,6 +8964,7 @@
                     "end_reason": "closed",
                     "late_reason": null,
                     "stop_reason": null,
+                    "reopened_at": null,
                     "access": false,
                     "payment_status": "none",
                     "blocked_since": null,
@@ -8157,6 +8981,8 @@
                     "next_retry_number": null,
                     "retries_allowed": null,
                     "access_until": null,
+                    "trial_days": null,
+                    "trial_ends_at": null,
                     "closable": false,
                     "closable_from": null,
                     "created_at": "2026-01-01T00:00:00.000Z",
@@ -8338,12 +9164,12 @@
             "x-codes": [
               {
                 "code": "transaction_not_built",
-                "when": "No close transaction was built for this subscription on that blockhash, or it is too old to find. Ask for a new one.",
+                "when": "No close transaction Mesub built for this subscription is the one signed, or it is too old to find. Ask for a new one.",
                 "retryable": false
               },
               {
                 "code": "transaction_expired",
-                "when": "Its blockhash died, or has too few blocks left to land once Mesub's fee payer signs, before it was sent. Nothing was sent: ask for a new transaction.",
+                "when": "Its blockhash died, or has too few blocks left to land once Mesub's fee payer signs, before it was sent. When the wallet put in a blockhash of its own, also when that blockhash is older than the one Mesub built on, or Mesub cannot read how long it has left: the next one of this kind, asked for within 10 minutes, is then built for the wallet to pay its network fee. Nothing was sent: ask for a new transaction.",
                 "retryable": false
               },
               {
@@ -8750,6 +9576,9 @@
                 "subscription.access_revoked",
                 "subscription.paused",
                 "subscription.unpaused",
+                "subscription.trial_ending",
+                "subscription.trial_converted",
+                "subscription.trial_not_converted",
                 "purchase.paid"
               ]
             },
@@ -8813,6 +9642,7 @@
                         "end_reason": null,
                         "late_reason": null,
                         "stop_reason": null,
+                        "reopened_at": null,
                         "access": true,
                         "payment_status": "paid",
                         "blocked_since": null,
@@ -8829,6 +9659,8 @@
                         "next_retry_number": null,
                         "retries_allowed": null,
                         "access_until": "2026-03-02T00:00:00.000Z",
+                        "trial_days": null,
+                        "trial_ends_at": null,
                         "closable": false,
                         "closable_from": null,
                         "created_at": "2026-01-01T00:00:00.000Z",
@@ -9065,6 +9897,7 @@
                     "end_reason": null,
                     "late_reason": null,
                     "stop_reason": null,
+                    "reopened_at": null,
                     "access": true,
                     "payment_status": "paid",
                     "blocked_since": null,
@@ -9081,6 +9914,8 @@
                     "next_retry_number": null,
                     "retries_allowed": null,
                     "access_until": "2026-03-02T00:00:00.000Z",
+                    "trial_days": null,
+                    "trial_ends_at": null,
                     "closable": false,
                     "closable_from": null,
                     "created_at": "2026-01-01T00:00:00.000Z",
@@ -9992,6 +10827,21 @@
                 "retryable": false
               },
               {
+                "code": "mint_transfer_fee",
+                "when": "The token takes a fee on every transfer, or its issuer has scheduled one: a purchase pays the whole price or nothing, so none could be paid in it.",
+                "retryable": false
+              },
+              {
+                "code": "mint_hook_authority",
+                "when": "The token's issuer can add its own program to every transfer at any time, and Mesub does not vouch for the token, so Mesub cannot pay the network fee of a purchase in it (USDG is one).",
+                "retryable": false
+              },
+              {
+                "code": "mint_permanent_delegate",
+                "when": "The token's issuer can move or burn any holder's tokens at any time (a Token-2022 permanent delegate), and Mesub does not vouch for the token, so a buyer's payment could fail by its doing.",
+                "retryable": false
+              },
+              {
                 "code": "receiver_account_missing",
                 "when": "The wallet the offer pays has no account for its token, so it could take no payment. Open the account from the dashboard, its rent paid once, then try again.",
                 "retryable": false
@@ -10005,12 +10855,17 @@
                 "code": "receiver_account_confidential_only",
                 "when": "The wallet the offer pays takes confidential transfers only in that token.",
                 "retryable": false
+              },
+              {
+                "code": "price_below_rent",
+                "when": "The offer is priced in SOL and the wallet it pays holds so little that a payment would leave it under the minimum every Solana wallet must keep, which the network refuses. The body adds `payout`, the wallet, and `held`, `price`, `minimum` and `missing`, in lamports, as strings: send at least `missing` to that wallet, or raise the price.",
+                "retryable": false
               }
             ],
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "$ref": "#/components/schemas/OfferConflict"
                 },
                 "example": {
                   "statusCode": 409,
@@ -10672,6 +11527,21 @@
                 "retryable": false
               },
               {
+                "code": "mint_transfer_fee",
+                "when": "The token takes a fee on every transfer, or its issuer has scheduled one: a purchase pays the whole price or nothing, so none could be paid in it.",
+                "retryable": false
+              },
+              {
+                "code": "mint_hook_authority",
+                "when": "The token's issuer can add its own program to every transfer at any time, and Mesub does not vouch for the token, so Mesub cannot pay the network fee of a purchase in it (USDG is one).",
+                "retryable": false
+              },
+              {
+                "code": "mint_permanent_delegate",
+                "when": "The token's issuer can move or burn any holder's tokens at any time (a Token-2022 permanent delegate), and Mesub does not vouch for the token, so a buyer's payment could fail by its doing.",
+                "retryable": false
+              },
+              {
                 "code": "receiver_account_missing",
                 "when": "The wallet the offer pays has no account for its token, so it could take no payment. Open the account from the dashboard, its rent paid once, then try again.",
                 "retryable": false
@@ -10685,12 +11555,17 @@
                 "code": "receiver_account_confidential_only",
                 "when": "The wallet the offer pays takes confidential transfers only in that token.",
                 "retryable": false
+              },
+              {
+                "code": "price_below_rent",
+                "when": "The offer is priced in SOL and the wallet it pays holds so little that a payment would leave it under the minimum every Solana wallet must keep, which the network refuses. The body adds `payout`, the wallet, and `held`, `price`, `minimum` and `missing`, in lamports, as strings: send at least `missing` to that wallet, or raise the price.",
+                "retryable": false
               }
             ],
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "$ref": "#/components/schemas/OfferConflict"
                 },
                 "example": {
                   "statusCode": 409,
@@ -11324,6 +12199,21 @@
                 "retryable": false
               },
               {
+                "code": "mint_transfer_fee",
+                "when": "The token takes a fee on every transfer, or its issuer has scheduled one: a purchase pays the whole price or nothing, so none could be paid in it.",
+                "retryable": false
+              },
+              {
+                "code": "mint_hook_authority",
+                "when": "The token's issuer can add its own program to every transfer at any time, and Mesub does not vouch for the token, so Mesub cannot pay the network fee of a purchase in it (USDG is one).",
+                "retryable": false
+              },
+              {
+                "code": "mint_permanent_delegate",
+                "when": "The token's issuer can move or burn any holder's tokens at any time (a Token-2022 permanent delegate), and Mesub does not vouch for the token, so a buyer's payment could fail by its doing.",
+                "retryable": false
+              },
+              {
                 "code": "receiver_account_missing",
                 "when": "The wallet the offer pays has no account for its token, so it could take no payment. Open the account from the dashboard, its rent paid once, then try again.",
                 "retryable": false
@@ -11337,12 +12227,17 @@
                 "code": "receiver_account_confidential_only",
                 "when": "The wallet the offer pays takes confidential transfers only in that token.",
                 "retryable": false
+              },
+              {
+                "code": "price_below_rent",
+                "when": "The offer is priced in SOL and the wallet it pays holds so little that a payment would leave it under the minimum every Solana wallet must keep, which the network refuses. The body adds `payout`, the wallet, and `held`, `price`, `minimum` and `missing`, in lamports, as strings: send at least `missing` to that wallet, or raise the price.",
+                "retryable": false
               }
             ],
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "$ref": "#/components/schemas/OfferConflict"
                 },
                 "example": {
                   "statusCode": 409,
@@ -11408,7 +12303,7 @@
         "tags": ["Offers"],
         "summary": "Create a checkout link",
         "operationId": "createCheckout",
-        "description": "A link for one customer to pay one offer, on Mesub's checkout page: they connect a wallet and pay, with no Mesub account. You get back the customer's open purchase of the offer (the one they already have for the same email and URLs, or a new one) and a new link to it.\n\nThe link never expires: a purchase left unpaid for 30 minutes is closed, and opening its link opens a fresh one. It shows neither `external_id` nor `email`.\n\nA customer pays a lifetime offer once: once paid, a new link is refused with `offer_already_paid`. A pass may be bought again, and runs after the customer's passes of the same access still running. A customer holding lifetime access to what an offer grants, bought through any offer of the access (an alias's included), cannot buy a pass or another lifetime of it: `lifetime_already_held`.",
+        "description": "**Make a link from an email only once the customer proved it** (a code you mailed, a signed-in session), or name them by `external_id`. Whoever holds a link made from an email nobody proved can learn whether that email bought: the Pay button of its page answers `offer_already_paid` or `lifetime_already_held` when it did, and so does this route to your server (do not show that refusal to someone who has not proved the email).\n\nA link for one customer to pay one offer, on Mesub's checkout page: they connect a wallet and pay, with no Mesub account. You get back the customer's open purchase of the offer and a new link to it. A customer named by `external_id` gets back the one they already have for the same email and URLs, or a new one. A customer named by `email` alone gets a new purchase with each link: whoever typed the email holds the link, so two links of one email never share a payment.\n\nThe link never expires: a purchase left unpaid for 30 minutes is closed, and opening its link opens a fresh one. It shows neither `external_id` nor `email`. For a customer named by `email` alone, it shows nothing of their other purchases or subscriptions either: no pass end, no plan, and never that the email paid already. A payment they may not make is refused when the customer asks for the transaction, before anything is signed.\n\nA customer pays a lifetime offer once: once paid, a new link is refused with `offer_already_paid`. A pass may be bought again, and runs after the customer's passes of the same access still running. A customer holding lifetime access to what an offer grants, bought through any offer of the access (an alias's included), cannot buy a pass or another lifetime of it: `lifetime_already_held`.",
         "x-mesub": {
           "href": "reference/offers/checkout",
           "limit": "60 calls a minute per API key"
@@ -12425,12 +13320,14 @@
                         {
                           "id": "cmiq7x2k40001s6v3h8d2a9fz",
                           "name": "Pro lifetime",
-                          "status": "active"
+                          "status": "active",
+                          "available": true
                         },
                         {
                           "id": "cmiq7x2k40002s6v3k1m4b7qc",
                           "name": "Pass Pro 30 days",
-                          "status": "active"
+                          "status": "active",
+                          "available": true
                         }
                       ],
                       "created_at": "2026-12-06T09:00:00.000Z",
@@ -12612,12 +13509,14 @@
                     {
                       "id": "cmiq7x2k40001s6v3h8d2a9fz",
                       "name": "Pro lifetime",
-                      "status": "active"
+                      "status": "active",
+                      "available": true
                     },
                     {
                       "id": "cmiq7x2k40002s6v3k1m4b7qc",
                       "name": "Pass Pro 30 days",
-                      "status": "active"
+                      "status": "active",
+                      "available": true
                     }
                   ],
                   "created_at": "2026-12-06T09:00:00.000Z",
@@ -12817,7 +13716,7 @@
         "tags": ["Webhooks"],
         "summary": "subscription.created",
         "operationId": "webhook_subscription_created",
-        "description": "The first payment landed. `detail.first_payment` says what it paid.\n\nMesub posts this to every endpoint of the project subscribed to it. Answer with a 2xx within 10 seconds.",
+        "description": "The first payment landed. `detail.first_payment` says what it paid.\n\n`data.status` is `stopped` when you had stopped its customer before that payment was found: [subscription.stopped](/reference/webhooks/subscription-stopped) comes with it. `data.access` says whether it gives access.\n\nMesub posts this to every endpoint of the project subscribed to it. Answer with a 2xx within 10 seconds.",
         "x-mesub": {
           "href": "reference/webhooks/subscription-created",
           "guide": {
@@ -12919,7 +13818,7 @@
                       },
                       "first_payment": {
                         "type": ["object", "null"],
-                        "description": "The first payment, the transfer the subscriber's own transaction carried. Null when Mesub recorded none at the confirmation: the subscription landed in a period paid only in part, which the next charge collects. Absent on events written before Mesub told it.",
+                        "description": "The first payment, the transfer the subscriber's own transaction carried. Null when Mesub recorded none at the confirmation: the subscription landed in a period paid only in part, which the next charge collects, it starts with a free trial, or the merchant let back a subscriber whose access was not over. Absent on events written before Mesub told it.",
                         "required": ["amount", "mint", "signature"],
                         "properties": {
                           "amount": {
@@ -12939,6 +13838,11 @@
                             "description": "The signature of the transaction that paid it."
                           }
                         }
+                      },
+                      "trial_ends_at": {
+                        "type": ["string", "null"],
+                        "format": "date-time",
+                        "description": "When the free trial ends, and the first charge is due. Null on a subscription without one. Absent on events written before Mesub told it."
                       }
                     }
                   },
@@ -12963,6 +13867,7 @@
                   "end_reason": null,
                   "late_reason": null,
                   "stop_reason": null,
+                  "reopened_at": null,
                   "access": true,
                   "payment_status": "paid",
                   "blocked_since": null,
@@ -12979,6 +13884,8 @@
                   "next_retry_number": null,
                   "retries_allowed": null,
                   "access_until": "2026-01-31T00:00:00.000Z",
+                  "trial_days": null,
+                  "trial_ends_at": null,
                   "closable": false,
                   "closable_from": null,
                   "created_at": "2026-01-01T00:00:00.000Z",
@@ -13154,6 +14061,7 @@
                   "end_reason": null,
                   "late_reason": null,
                   "stop_reason": null,
+                  "reopened_at": null,
                   "access": true,
                   "payment_status": "paid",
                   "blocked_since": null,
@@ -13170,6 +14078,8 @@
                   "next_retry_number": null,
                   "retries_allowed": null,
                   "access_until": "2026-03-02T00:00:00.000Z",
+                  "trial_days": null,
+                  "trial_ends_at": null,
                   "closable": false,
                   "closable_from": null,
                   "created_at": "2026-01-01T00:00:00.000Z",
@@ -13348,6 +14258,7 @@
                   "end_reason": null,
                   "late_reason": null,
                   "stop_reason": null,
+                  "reopened_at": null,
                   "access": true,
                   "payment_status": "paid",
                   "blocked_since": null,
@@ -13364,6 +14275,8 @@
                   "next_retry_number": null,
                   "retries_allowed": null,
                   "access_until": "2026-03-02T00:00:00.000Z",
+                  "trial_days": null,
+                  "trial_ends_at": null,
                   "closable": false,
                   "closable_from": null,
                   "created_at": "2026-01-01T00:00:00.000Z",
@@ -13568,6 +14481,7 @@
                   "end_reason": null,
                   "late_reason": "insufficient_balance",
                   "stop_reason": null,
+                  "reopened_at": null,
                   "access": true,
                   "payment_status": "late",
                   "blocked_since": null,
@@ -13584,6 +14498,8 @@
                   "next_retry_number": 1,
                   "retries_allowed": 3,
                   "access_until": "2026-02-03T00:05:00.000Z",
+                  "trial_days": null,
+                  "trial_ends_at": null,
                   "closable": false,
                   "closable_from": null,
                   "created_at": "2026-01-01T00:00:00.000Z",
@@ -13620,7 +14536,7 @@
         "tags": ["Webhooks"],
         "summary": "subscription.stopped",
         "operationId": "webhook_subscription_stopped",
-        "description": "Mesub stopped charging after missed payments. `data.stop_reason` says why: `out_of_retries`, `retry_deadline_passed` or `authority_closed`.\n\nMesub posts this to every endpoint of the project subscribed to it. Answer with a 2xx within 10 seconds.",
+        "description": "Mesub stopped charging this subscription. `data.stop_reason` says why: after missed payments, `out_of_retries`, `retry_deadline_passed` or `authority_closed`; because you stopped it, `merchant`; or because its free trial was over, `trial_over`.\n\nWith `merchant`, you may receive a second one for a customer you stopped once. It is about another subscription: the same `data.external_id` if you gave one, but another `data.id`, and often another `data.wallet`. Its customer signed that checkout just before you stopped them, and the payment was found after. Its `subscription.created` comes with it, and `detail.first_payment` there says what was paid, null when nothing was. Nothing more is charged for it. `data.access_until` is the end of the days it paid for: [stop](/reference/subscriptions/stop) that `data.id` with `access: \"now\"` to end them sooner.\n\nMesub posts this to every endpoint of the project subscribed to it. Answer with a 2xx within 10 seconds.",
         "x-mesub": {
           "href": "reference/webhooks/subscription-stopped",
           "guide": {
@@ -13744,6 +14660,7 @@
                   "end_reason": null,
                   "late_reason": "insufficient_balance",
                   "stop_reason": "out_of_retries",
+                  "reopened_at": null,
                   "access": false,
                   "payment_status": "none",
                   "blocked_since": null,
@@ -13760,6 +14677,8 @@
                   "next_retry_number": null,
                   "retries_allowed": null,
                   "access_until": null,
+                  "trial_days": null,
+                  "trial_ends_at": null,
                   "closable": false,
                   "closable_from": null,
                   "created_at": "2026-01-01T00:00:00.000Z",
@@ -13906,6 +14825,7 @@
                   "end_reason": null,
                   "late_reason": null,
                   "stop_reason": null,
+                  "reopened_at": null,
                   "access": true,
                   "payment_status": "paid",
                   "blocked_since": null,
@@ -13922,8 +14842,11 @@
                   "next_retry_number": null,
                   "retries_allowed": null,
                   "access_until": "2026-01-31T00:00:00.000Z",
+                  "trial_days": null,
+                  "trial_ends_at": null,
                   "closable": false,
                   "closable_from": "2026-01-31T00:00:00.000Z",
+                  "resume_until": "2026-01-31T00:00:00.000Z",
                   "created_at": "2026-01-01T00:00:00.000Z",
                   "confirmed_at": "2026-01-01T00:00:05.000Z",
                   "deposit": {
@@ -14066,6 +14989,7 @@
                   "end_reason": null,
                   "late_reason": null,
                   "stop_reason": null,
+                  "reopened_at": null,
                   "access": true,
                   "payment_status": "paid",
                   "blocked_since": null,
@@ -14082,6 +15006,8 @@
                   "next_retry_number": null,
                   "retries_allowed": null,
                   "access_until": "2026-01-31T00:00:00.000Z",
+                  "trial_days": null,
+                  "trial_ends_at": null,
                   "closable": false,
                   "closable_from": null,
                   "created_at": "2026-01-01T00:00:00.000Z",
@@ -14237,6 +15163,7 @@
                   "end_reason": "plan_ended",
                   "late_reason": null,
                   "stop_reason": null,
+                  "reopened_at": null,
                   "access": false,
                   "payment_status": "none",
                   "blocked_since": null,
@@ -14253,6 +15180,8 @@
                   "next_retry_number": null,
                   "retries_allowed": null,
                   "access_until": null,
+                  "trial_days": null,
+                  "trial_ends_at": null,
                   "closable": true,
                   "closable_from": null,
                   "created_at": "2026-01-01T00:00:00.000Z",
@@ -14279,7 +15208,7 @@
         "tags": ["Webhooks"],
         "summary": "subscription.expired",
         "operationId": "webhook_subscription_expired",
-        "description": "A checkout was started and never signed.\n\nMesub posts this to every endpoint of the project subscribed to it. Answer with a 2xx within 10 seconds.",
+        "description": "A checkout was started and never became a subscription: nobody signed it, or what was signed never landed on Solana.\n\nMesub posts this to every endpoint of the project subscribed to it. Answer with a 2xx within 10 seconds.",
         "x-mesub": {
           "href": "reference/webhooks/subscription-expired",
           "guide": {
@@ -14397,6 +15326,7 @@
                   "end_reason": null,
                   "late_reason": null,
                   "stop_reason": null,
+                  "reopened_at": null,
                   "access": false,
                   "payment_status": "none",
                   "blocked_since": null,
@@ -14413,6 +15343,8 @@
                   "next_retry_number": null,
                   "retries_allowed": null,
                   "access_until": null,
+                  "trial_days": null,
+                  "trial_ends_at": null,
                   "closable": false,
                   "closable_from": null,
                   "created_at": "2026-01-01T00:00:00.000Z",
@@ -14436,7 +15368,7 @@
         "tags": ["Webhooks"],
         "summary": "subscription.access_granted",
         "operationId": "webhook_subscription_access_granted",
-        "description": "Access started: the subscription grants access now, and did not just before. Its first access, a payment that gives access back after it ended, a comeback, a resume that comes after a cancellation ended. A renewal paid on time, or a resume while the paid period still runs, keeps access and sends none: only `subscription.renewed` or `subscription.resumed`.\n\nDrive the customer's access from `subscription.access_granted` and `subscription.access_revoked` alone: they are sent only when access actually changes, and every change sends one. The other events say why. Apply them in the order of `sequence`, since deliveries may arrive in any order: the last one applied says whether the customer has access. `detail.changed_at` is the moment access started, and `data.access` is true.\n\nMesub posts this to every endpoint of the project subscribed to it. Answer with a 2xx within 10 seconds.",
+        "description": "Access started: the subscription grants access now, and did not just before. Its first access, a payment that gives access back after it ended, a comeback, a resume that comes after a cancellation ended. A renewal paid on time, or a resume while the paid period still runs, keeps access and sends none: only `subscription.renewed` or `subscription.resumed`.\n\nDrive the customer's access from `subscription.access_granted` and `subscription.access_revoked` alone: they are sent only when access actually changes, and every change sends one. The other events say why. Keep access per subscription, by `data.id`: apply its events in the order of `sequence`, since deliveries may arrive in any order, and the last one applied says whether it gives access. The customer has access while one of theirs does. `detail.changed_at` is the moment access started, and `data.access` is true.\n\nA customer who comes back before their days are over changes subscription and keeps their access: the new one sends this, and the one they leave sends `subscription.access_revoked` with the same `detail.changed_at`. The two may arrive in any order.\n\nMesub posts this to every endpoint of the project subscribed to it. Answer with a 2xx within 10 seconds.",
         "x-mesub": {
           "href": "reference/webhooks/subscription-access-granted",
           "guide": {
@@ -14583,6 +15515,7 @@
                   "end_reason": null,
                   "late_reason": null,
                   "stop_reason": null,
+                  "reopened_at": null,
                   "access": true,
                   "payment_status": "paid",
                   "blocked_since": null,
@@ -14599,6 +15532,8 @@
                   "next_retry_number": null,
                   "retries_allowed": null,
                   "access_until": "2026-01-31T00:00:00.000Z",
+                  "trial_days": null,
+                  "trial_ends_at": null,
                   "closable": false,
                   "closable_from": null,
                   "created_at": "2026-01-01T00:00:00.000Z",
@@ -14629,7 +15564,7 @@
         "tags": ["Webhooks"],
         "summary": "subscription.access_revoked",
         "operationId": "webhook_subscription_access_revoked",
-        "description": "Access ended: the subscription grants no access now, and did just before. It stopped, ended, failed a payment on Free, a cancellation reached its end, its plan ended, or a collection blocked on Mesub's or the merchant's side reached the end of the access it keeps (`access_until`). Sent at the change, or, for a date that passed with nothing else happening, a few seconds after it: `detail.changed_at` is then that date, to the millisecond.\n\nDrive the customer's access from `subscription.access_granted` and `subscription.access_revoked` alone: they are sent only when access actually changes, and every change sends one. The other events say why. Apply them in the order of `sequence`, since deliveries may arrive in any order: the last one applied says whether the customer has access. `data.access` is false.\n\nA customer may hold the same access by a purchase too, a lifetime or a pass: `detail.still_has_access` is then true and `detail.source` `purchase`, and the customer keeps access though this subscription no longer grants it.\n\nMesub posts this to every endpoint of the project subscribed to it. Answer with a 2xx within 10 seconds.",
+        "description": "Access ended: the subscription grants no access now, and did just before. It stopped, ended, failed a payment on Free, a cancellation reached its end, its plan ended, or a collection blocked on Mesub's or the merchant's side reached the end of the access it keeps (`access_until`). Sent at the change, or, for a date that passed with nothing else happening, a few seconds after it: `detail.changed_at` is then that date, to the millisecond.\n\nDrive the customer's access from `subscription.access_granted` and `subscription.access_revoked` alone: they are sent only when access actually changes, and every change sends one. The other events say why. Keep access per subscription, by `data.id`: apply its events in the order of `sequence`, since deliveries may arrive in any order, and the last one applied says whether it gives access. The customer has access while one of theirs does. `data.access` is false.\n\nA customer who comes back before their days are over changes subscription and keeps their access: the one they leave sends this (`detail.still_has_access` speaks of purchases alone), and the one that takes its place sends `subscription.access_granted` with the same `detail.changed_at`. The two may arrive in any order.\n\nA customer may hold the same access by a purchase too, a lifetime or a pass: `detail.still_has_access` is then true and `detail.source` `purchase`, and the customer keeps access though this subscription no longer grants it.\n\nMesub posts this to every endpoint of the project subscribed to it. Answer with a 2xx within 10 seconds.",
         "x-mesub": {
           "href": "reference/webhooks/subscription-access-revoked",
           "guide": {
@@ -14785,6 +15720,7 @@
                   "end_reason": "cancelled",
                   "late_reason": null,
                   "stop_reason": null,
+                  "reopened_at": null,
                   "access": false,
                   "payment_status": "none",
                   "blocked_since": null,
@@ -14801,6 +15737,8 @@
                   "next_retry_number": null,
                   "retries_allowed": null,
                   "access_until": null,
+                  "trial_days": null,
+                  "trial_ends_at": null,
                   "closable": true,
                   "closable_from": null,
                   "created_at": "2026-01-01T00:00:00.000Z",
@@ -14951,6 +15889,7 @@
                   "end_reason": null,
                   "late_reason": null,
                   "stop_reason": null,
+                  "reopened_at": null,
                   "access": true,
                   "payment_status": "none",
                   "blocked_since": null,
@@ -14967,6 +15906,8 @@
                   "next_retry_number": null,
                   "retries_allowed": null,
                   "access_until": "2026-01-31T00:00:00.000Z",
+                  "trial_days": null,
+                  "trial_ends_at": null,
                   "closable": false,
                   "closable_from": null,
                   "created_at": "2026-01-01T00:00:00.000Z",
@@ -15111,6 +16052,7 @@
                   "end_reason": null,
                   "late_reason": null,
                   "stop_reason": null,
+                  "reopened_at": null,
                   "access": true,
                   "payment_status": "paid",
                   "blocked_since": null,
@@ -15127,6 +16069,8 @@
                   "next_retry_number": null,
                   "retries_allowed": null,
                   "access_until": "2026-01-31T00:00:00.000Z",
+                  "trial_days": null,
+                  "trial_ends_at": null,
                   "closable": false,
                   "closable_from": null,
                   "created_at": "2026-01-01T00:00:00.000Z",
@@ -15137,6 +16081,545 @@
                   }
                 },
                 "detail": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Received. Anything else, a redirect included, counts as a failure and is retried."
+          }
+        }
+      }
+    },
+    "subscription.trial_ending": {
+      "post": {
+        "tags": ["Webhooks"],
+        "summary": "subscription.trial_ending",
+        "operationId": "webhook_subscription_trial_ending",
+        "description": "A free trial ends soon, and its first charge is due then: whether it can pay.\n\nSent once, three days before the trial ends, or soon after it starts when it is shorter. It stands in for `subscription.renewal_upcoming`, which is not sent for that charge. Mesub reads the customer's wallet at that moment: `detail` is that reading, not a promise, and the charge itself answers with `subscription.trial_converted` or `subscription.payment_failed`. Not sent when no charge can happen: the plan ends before the trial does.\n\nMesub posts this to every endpoint of the project subscribed to it. Answer with a 2xx within 10 seconds.",
+        "x-mesub": {
+          "href": "reference/webhooks/subscription-trial-ending",
+          "guide": {
+            "label": "Webhooks",
+            "href": "docs/webhooks"
+          }
+        },
+        "parameters": [
+          {
+            "name": "webhook-id",
+            "in": "header",
+            "required": true,
+            "description": "The delivery's id: one per event and per endpoint, the same on every retry of that delivery and on a resend from the dashboard. Deduplicate on it. Two endpoints receiving one event get two ids.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "webhook-timestamp",
+            "in": "header",
+            "required": true,
+            "description": "When this attempt was sent, in Unix seconds: new on every retry, and signed with the body. Refuse one too far from your own clock.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "webhook-signature",
+            "in": "header",
+            "required": true,
+            "description": "`v1,` then the base64 HMAC-SHA256 of `webhook-id.webhook-timestamp.body`, keyed with the endpoint's signing secret (the part after `whsec_`, base64 decoded), the Standard Webhooks way. It may hold several, space separated: two while a regenerated secret's overlap runs, the new secret's first. Accept the delivery when any one matches your secret. Check it over the raw bytes received, before parsing them.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "object",
+                  "type",
+                  "created_at",
+                  "network",
+                  "api_version",
+                  "data",
+                  "detail"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "The event's id: the same in every delivery of it, to every endpoint and on every retry, and on [Retrieve an event](/reference/events/retrieve). `webhook-id` names the delivery, not the event."
+                  },
+                  "object": {
+                    "type": "string",
+                    "enum": ["event"],
+                    "description": "Always `event`."
+                  },
+                  "type": {
+                    "type": "string",
+                    "enum": ["subscription.trial_ending"],
+                    "description": "The event's name."
+                  },
+                  "created_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "When the event happened: the moment `data` describes."
+                  },
+                  "network": {
+                    "type": "string",
+                    "enum": ["devnet", "mainnet-beta"],
+                    "description": "The Solana network the subscription is on."
+                  },
+                  "api_version": {
+                    "type": "string",
+                    "enum": ["2026-10-02"],
+                    "description": "The version of this contract `data` and `detail` are written in, as `Mesub-Version` names them. Set when the body is written, and kept with it."
+                  },
+                  "sequence": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "Its place among the events of this subscription: 1, 2, 3... in the order they happened, two events of one change included. Deliveries may arrive in any order: apply a subscription's events in the order of `sequence`, and skip one lower than the last you applied for it. Absent on bodies written before Mesub numbered events, and on an event it could not number. An event without `sequence` cannot be placed: read the subscription's state now, with [Retrieve a subscription](/reference/subscriptions/retrieve) or [Check access](/reference/access/check), rather than applying its `data`."
+                  },
+                  "data": {
+                    "$ref": "#/components/schemas/Subscription",
+                    "description": "The subscription as it stood right after the change that raised this event, as [Retrieve a subscription](/reference/subscriptions/retrieve) would have answered it then, however late the delivery. Events raised by the same change share it, and `detail` says what each event is about: a last retry that fails raises `subscription.payment_failed` and `subscription.stopped`, both showing `status: stopped`, the failure's cause in `payment_failed`'s `detail`."
+                  },
+                  "detail": {
+                    "type": "object",
+                    "description": "The event's own fields.",
+                    "required": ["can_pay", "renewal_issue", "amount", "mint", "due_at"],
+                    "properties": {
+                      "can_pay": {
+                        "type": "boolean",
+                        "description": "Whether the charge would go through as the wallet stood when it was read."
+                      },
+                      "renewal_issue": {
+                        "type": ["string", "null"],
+                        "enum": ["balance", "authority", null],
+                        "description": "`balance`: the wallet holds less than the amount, or has no account for the token. `authority`: Mesub can no longer move the tokens, the approval was replaced or is too small, or the account is frozen. Null when it can pay."
+                      },
+                      "amount": {
+                        "type": "string",
+                        "description": "What will be charged, in the token's smallest unit."
+                      },
+                      "mint": {
+                        "type": "string",
+                        "description": "The token."
+                      },
+                      "due_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "When the first charge is due: the end of the trial."
+                      }
+                    }
+                  },
+                  "test": {
+                    "type": "boolean",
+                    "description": "True on a test delivery of this event, sent by hand, from the dashboard or by a connected agent. Absent otherwise."
+                  }
+                }
+              },
+              "example": {
+                "id": "evt_cmg1x0evt0001",
+                "object": "event",
+                "type": "subscription.trial_ending",
+                "created_at": "2026-01-05T00:00:05.000Z",
+                "network": "mainnet-beta",
+                "api_version": "2026-10-02",
+                "sequence": 3,
+                "data": {
+                  "id": "cmg1x0abc0001",
+                  "status": "trialing",
+                  "paused": false,
+                  "end_reason": null,
+                  "late_reason": null,
+                  "stop_reason": null,
+                  "reopened_at": null,
+                  "access": true,
+                  "payment_status": "none",
+                  "blocked_since": null,
+                  "blocked_reason": null,
+                  "plan": "pro",
+                  "wallet": "9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin",
+                  "email": "subscriber@example.com",
+                  "external_id": "user_123",
+                  "current_period_start": null,
+                  "current_period_end": null,
+                  "next_charge_at": "2026-01-08T00:00:05.000Z",
+                  "next_retry_at": null,
+                  "retry_deadline": null,
+                  "next_retry_number": null,
+                  "retries_allowed": null,
+                  "access_until": "2026-01-08T00:00:05.000Z",
+                  "trial_days": 7,
+                  "trial_ends_at": "2026-01-08T00:00:05.000Z",
+                  "closable": false,
+                  "closable_from": null,
+                  "created_at": "2026-01-01T00:00:00.000Z",
+                  "confirmed_at": "2026-01-01T00:00:05.000Z",
+                  "deposit": {
+                    "paid_by": "wallet",
+                    "comes_back_to": "wallet"
+                  }
+                },
+                "detail": {
+                  "can_pay": true,
+                  "renewal_issue": null,
+                  "amount": "9990000",
+                  "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+                  "due_at": "2026-01-08T00:00:05.000Z"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Received. Anything else, a redirect included, counts as a failure and is retried."
+          }
+        }
+      }
+    },
+    "subscription.trial_converted": {
+      "post": {
+        "tags": ["Webhooks"],
+        "summary": "subscription.trial_converted",
+        "operationId": "webhook_subscription_trial_converted",
+        "description": "The first charge after a free trial went through: the customer pays from now on. Sent once, on the first charge that does, a retry included.\n\n`subscription.renewed` comes just before it, with a lower `sequence`, for the payment itself: count your revenue from that one, and your conversions from this one.\n\nMesub posts this to every endpoint of the project subscribed to it. Answer with a 2xx within 10 seconds.",
+        "x-mesub": {
+          "href": "reference/webhooks/subscription-trial-converted",
+          "guide": {
+            "label": "Webhooks",
+            "href": "docs/webhooks"
+          }
+        },
+        "parameters": [
+          {
+            "name": "webhook-id",
+            "in": "header",
+            "required": true,
+            "description": "The delivery's id: one per event and per endpoint, the same on every retry of that delivery and on a resend from the dashboard. Deduplicate on it. Two endpoints receiving one event get two ids.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "webhook-timestamp",
+            "in": "header",
+            "required": true,
+            "description": "When this attempt was sent, in Unix seconds: new on every retry, and signed with the body. Refuse one too far from your own clock.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "webhook-signature",
+            "in": "header",
+            "required": true,
+            "description": "`v1,` then the base64 HMAC-SHA256 of `webhook-id.webhook-timestamp.body`, keyed with the endpoint's signing secret (the part after `whsec_`, base64 decoded), the Standard Webhooks way. It may hold several, space separated: two while a regenerated secret's overlap runs, the new secret's first. Accept the delivery when any one matches your secret. Check it over the raw bytes received, before parsing them.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "object",
+                  "type",
+                  "created_at",
+                  "network",
+                  "api_version",
+                  "data",
+                  "detail"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "The event's id: the same in every delivery of it, to every endpoint and on every retry, and on [Retrieve an event](/reference/events/retrieve). `webhook-id` names the delivery, not the event."
+                  },
+                  "object": {
+                    "type": "string",
+                    "enum": ["event"],
+                    "description": "Always `event`."
+                  },
+                  "type": {
+                    "type": "string",
+                    "enum": ["subscription.trial_converted"],
+                    "description": "The event's name."
+                  },
+                  "created_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "When the event happened: the moment `data` describes."
+                  },
+                  "network": {
+                    "type": "string",
+                    "enum": ["devnet", "mainnet-beta"],
+                    "description": "The Solana network the subscription is on."
+                  },
+                  "api_version": {
+                    "type": "string",
+                    "enum": ["2026-10-02"],
+                    "description": "The version of this contract `data` and `detail` are written in, as `Mesub-Version` names them. Set when the body is written, and kept with it."
+                  },
+                  "sequence": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "Its place among the events of this subscription: 1, 2, 3... in the order they happened, two events of one change included. Deliveries may arrive in any order: apply a subscription's events in the order of `sequence`, and skip one lower than the last you applied for it. Absent on bodies written before Mesub numbered events, and on an event it could not number. An event without `sequence` cannot be placed: read the subscription's state now, with [Retrieve a subscription](/reference/subscriptions/retrieve) or [Check access](/reference/access/check), rather than applying its `data`."
+                  },
+                  "data": {
+                    "$ref": "#/components/schemas/Subscription",
+                    "description": "The subscription as it stood right after the change that raised this event, as [Retrieve a subscription](/reference/subscriptions/retrieve) would have answered it then, however late the delivery. Events raised by the same change share it, and `detail` says what each event is about: a last retry that fails raises `subscription.payment_failed` and `subscription.stopped`, both showing `status: stopped`, the failure's cause in `payment_failed`'s `detail`."
+                  },
+                  "detail": {
+                    "type": "object",
+                    "description": "Empty on this event.",
+                    "properties": {}
+                  },
+                  "test": {
+                    "type": "boolean",
+                    "description": "True on a test delivery of this event, sent by hand, from the dashboard or by a connected agent. Absent otherwise."
+                  }
+                }
+              },
+              "example": {
+                "id": "evt_cmg1x0evt0001",
+                "object": "event",
+                "type": "subscription.trial_converted",
+                "created_at": "2026-01-08T00:01:05.000Z",
+                "network": "mainnet-beta",
+                "api_version": "2026-10-02",
+                "sequence": 5,
+                "data": {
+                  "id": "cmg1x0abc0001",
+                  "status": "active",
+                  "paused": false,
+                  "end_reason": null,
+                  "late_reason": null,
+                  "stop_reason": null,
+                  "reopened_at": null,
+                  "access": true,
+                  "payment_status": "paid",
+                  "blocked_since": null,
+                  "blocked_reason": null,
+                  "plan": "pro",
+                  "wallet": "9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin",
+                  "email": "subscriber@example.com",
+                  "external_id": "user_123",
+                  "current_period_start": "2026-01-08T00:00:05.000Z",
+                  "current_period_end": "2026-02-07T00:00:05.000Z",
+                  "next_charge_at": "2026-02-07T00:00:05.000Z",
+                  "next_retry_at": null,
+                  "retry_deadline": null,
+                  "next_retry_number": null,
+                  "retries_allowed": null,
+                  "access_until": "2026-02-07T00:00:05.000Z",
+                  "trial_days": 7,
+                  "trial_ends_at": "2026-01-08T00:00:05.000Z",
+                  "closable": false,
+                  "closable_from": null,
+                  "created_at": "2026-01-01T00:00:00.000Z",
+                  "confirmed_at": "2026-01-01T00:00:05.000Z",
+                  "deposit": {
+                    "paid_by": "wallet",
+                    "comes_back_to": "wallet"
+                  }
+                },
+                "detail": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Received. Anything else, a redirect included, counts as a failure and is retried."
+          }
+        }
+      }
+    },
+    "subscription.trial_not_converted": {
+      "post": {
+        "tags": ["Webhooks"],
+        "summary": "subscription.trial_not_converted",
+        "operationId": "webhook_subscription_trial_not_converted",
+        "description": "A free trial ended with nothing paid, and no charge will come: `detail.reason` says why. Sent once, and never after `subscription.trial_converted`.\n\nIt says nothing of access: `subscription.access_revoked` does. A trial cancelled is told when it ends, not when it is cancelled, since the customer can take the cancellation back until then.\n\nMesub posts this to every endpoint of the project subscribed to it. Answer with a 2xx within 10 seconds.",
+        "x-mesub": {
+          "href": "reference/webhooks/subscription-trial-not-converted",
+          "guide": {
+            "label": "Webhooks",
+            "href": "docs/webhooks"
+          }
+        },
+        "parameters": [
+          {
+            "name": "webhook-id",
+            "in": "header",
+            "required": true,
+            "description": "The delivery's id: one per event and per endpoint, the same on every retry of that delivery and on a resend from the dashboard. Deduplicate on it. Two endpoints receiving one event get two ids.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "webhook-timestamp",
+            "in": "header",
+            "required": true,
+            "description": "When this attempt was sent, in Unix seconds: new on every retry, and signed with the body. Refuse one too far from your own clock.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "webhook-signature",
+            "in": "header",
+            "required": true,
+            "description": "`v1,` then the base64 HMAC-SHA256 of `webhook-id.webhook-timestamp.body`, keyed with the endpoint's signing secret (the part after `whsec_`, base64 decoded), the Standard Webhooks way. It may hold several, space separated: two while a regenerated secret's overlap runs, the new secret's first. Accept the delivery when any one matches your secret. Check it over the raw bytes received, before parsing them.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "object",
+                  "type",
+                  "created_at",
+                  "network",
+                  "api_version",
+                  "data",
+                  "detail"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "The event's id: the same in every delivery of it, to every endpoint and on every retry, and on [Retrieve an event](/reference/events/retrieve). `webhook-id` names the delivery, not the event."
+                  },
+                  "object": {
+                    "type": "string",
+                    "enum": ["event"],
+                    "description": "Always `event`."
+                  },
+                  "type": {
+                    "type": "string",
+                    "enum": ["subscription.trial_not_converted"],
+                    "description": "The event's name."
+                  },
+                  "created_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "When the event happened: the moment `data` describes."
+                  },
+                  "network": {
+                    "type": "string",
+                    "enum": ["devnet", "mainnet-beta"],
+                    "description": "The Solana network the subscription is on."
+                  },
+                  "api_version": {
+                    "type": "string",
+                    "enum": ["2026-10-02"],
+                    "description": "The version of this contract `data` and `detail` are written in, as `Mesub-Version` names them. Set when the body is written, and kept with it."
+                  },
+                  "sequence": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "Its place among the events of this subscription: 1, 2, 3... in the order they happened, two events of one change included. Deliveries may arrive in any order: apply a subscription's events in the order of `sequence`, and skip one lower than the last you applied for it. Absent on bodies written before Mesub numbered events, and on an event it could not number. An event without `sequence` cannot be placed: read the subscription's state now, with [Retrieve a subscription](/reference/subscriptions/retrieve) or [Check access](/reference/access/check), rather than applying its `data`."
+                  },
+                  "data": {
+                    "$ref": "#/components/schemas/Subscription",
+                    "description": "The subscription as it stood right after the change that raised this event, as [Retrieve a subscription](/reference/subscriptions/retrieve) would have answered it then, however late the delivery. Events raised by the same change share it, and `detail` says what each event is about: a last retry that fails raises `subscription.payment_failed` and `subscription.stopped`, both showing `status: stopped`, the failure's cause in `payment_failed`'s `detail`."
+                  },
+                  "detail": {
+                    "type": "object",
+                    "description": "The event's own fields.",
+                    "required": ["reason"],
+                    "properties": {
+                      "reason": {
+                        "type": "string",
+                        "enum": [
+                          "cancelled",
+                          "out_of_retries",
+                          "retry_deadline_passed",
+                          "authority_closed",
+                          "merchant",
+                          "plan_ended",
+                          "plan_removed",
+                          "plan_replaced",
+                          "closed_elsewhere"
+                        ],
+                        "description": "Why. Mesub may add a value: keep a default branch.\n\n- `cancelled`: the customer cancelled during the trial, and it ended: until then they could resume.\n- `out_of_retries`: the first charge failed, and so did every retry.\n- `retry_deadline_passed`: on the Free tier, the first charge failed, and the last day to pay it passed.\n- `authority_closed`: the wallet closed the account that lets Mesub charge it, for good.\n- `merchant`: the merchant stopped it.\n- `plan_ended`: the plan ended first.\n- `plan_removed`: the plan is gone from Solana.\n- `plan_replaced`: another plan stands at the plan's address.\n- `closed_elsewhere`: the subscription was closed without Mesub."
+                      }
+                    }
+                  },
+                  "test": {
+                    "type": "boolean",
+                    "description": "True on a test delivery of this event, sent by hand, from the dashboard or by a connected agent. Absent otherwise."
+                  }
+                }
+              },
+              "example": {
+                "id": "evt_cmg1x0evt0001",
+                "object": "event",
+                "type": "subscription.trial_not_converted",
+                "created_at": "2026-01-08T00:00:09.000Z",
+                "network": "mainnet-beta",
+                "api_version": "2026-10-02",
+                "sequence": 5,
+                "data": {
+                  "id": "cmg1x0abc0001",
+                  "status": "cancelled",
+                  "paused": false,
+                  "end_reason": null,
+                  "late_reason": null,
+                  "stop_reason": null,
+                  "reopened_at": null,
+                  "access": false,
+                  "payment_status": "none",
+                  "blocked_since": null,
+                  "blocked_reason": null,
+                  "plan": "pro",
+                  "wallet": "9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin",
+                  "email": "subscriber@example.com",
+                  "external_id": "user_123",
+                  "current_period_start": null,
+                  "current_period_end": null,
+                  "next_charge_at": null,
+                  "next_retry_at": null,
+                  "retry_deadline": null,
+                  "next_retry_number": null,
+                  "retries_allowed": null,
+                  "access_until": null,
+                  "trial_days": 7,
+                  "trial_ends_at": "2026-01-08T00:00:05.000Z",
+                  "closable": false,
+                  "closable_from": "2026-01-31T00:00:05.000Z",
+                  "resume_until": null,
+                  "created_at": "2026-01-01T00:00:00.000Z",
+                  "confirmed_at": "2026-01-01T00:00:05.000Z",
+                  "deposit": {
+                    "paid_by": "wallet",
+                    "comes_back_to": "wallet"
+                  }
+                },
+                "detail": {
+                  "reason": "cancelled"
+                }
               }
             }
           }
@@ -15413,6 +16896,7 @@
                   "end_reason": null,
                   "late_reason": null,
                   "stop_reason": null,
+                  "reopened_at": null,
                   "access": true,
                   "payment_status": "paid",
                   "blocked_since": null,
@@ -15429,6 +16913,8 @@
                   "next_retry_number": null,
                   "retries_allowed": null,
                   "access_until": "2026-01-31T00:00:00.000Z",
+                  "trial_days": null,
+                  "trial_ends_at": null,
                   "closable": false,
                   "closable_from": null,
                   "created_at": "2026-01-01T00:00:00.000Z",
@@ -15502,6 +16988,43 @@
             "description": "The id of the request, as `Mesub-Request-Id` says it. Quote it to Mesub support. It names this HTTP request, and has nothing to do with the `requestId` of an agent's consent flow."
           }
         }
+      },
+      "OfferConflict": {
+        "description": "The body of a 409 from an offer going on sale: an `Error`, and, with `price_below_rent` only, the SOL payout wallet in the way and its figures, in lamports, as strings. The five fields are left out under every other code.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Error"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "held": {
+                "type": "string",
+                "pattern": "^[0-9]+$",
+                "description": "What the wallet the offer pays holds now."
+              },
+              "price": {
+                "type": "string",
+                "pattern": "^[0-9]+$",
+                "description": "The offer's price."
+              },
+              "minimum": {
+                "type": "string",
+                "pattern": "^[0-9]+$",
+                "description": "What every Solana wallet must keep: the rent exemption of an empty account."
+              },
+              "missing": {
+                "type": "string",
+                "pattern": "^[0-9]+$",
+                "description": "The least to send to that wallet before the offer can take a payment: `minimum` less `held` and `price`."
+              },
+              "payout": {
+                "type": "string",
+                "description": "The wallet the offer pays, to send the SOL to."
+              }
+            }
+          }
+        ]
       },
       "SubscribeConflict": {
         "description": "The body of a 409 from a subscribe: an `Error`, and, with `subscription_cancelled` only, what the cancelled subscription in the way allows. The three fields are left out under every other code. `sponsor_declined` comes with a refusal Mesub's limits on what it pays explain: why Mesub does not pay.",
@@ -15602,6 +17125,8 @@
           "current_period_end",
           "cancelled_at",
           "access_until",
+          "trial_days",
+          "trial_ends_at",
           "closable",
           "closable_from",
           "next_charge_at",
@@ -15636,6 +17161,7 @@
             "enum": [
               "none",
               "pending",
+              "trialing",
               "active",
               "unpaid",
               "cancelled",
@@ -15644,7 +17170,7 @@
               "failed",
               "superseded"
             ],
-            "description": "Where the subscription stands. `none` for a customer who never subscribed to this plan. Mesub may add a status later: keep a default branch. For a few minutes after a plan's end date it can still read `active` or `unpaid` with `access` false, never `ended` with `access` true: gate on `access`."
+            "description": "Where the subscription stands. `none` for a customer who never subscribed to this plan. Mesub may add a status later: keep a default branch. `trialing` is a subscription in its free trial, on Solana with nothing paid. For a few minutes after a plan's end date it can still read `active` or `unpaid` with `access` false, never `ended` with `access` true: gate on `access`."
           },
           "paused": {
             "type": "boolean",
@@ -15666,12 +17192,19 @@
           "late_reason": {
             "type": ["string", "null"],
             "enum": ["insufficient_balance", "approval_revoked", "authority_closed", null],
-            "description": "Why a payment is late, as the last failed charge found it. Set only when `status` is `unpaid`, or `stopped` for the payment it stopped on. Null on every other status, and when Mesub cannot name the cause."
+            "description": "Why a payment is late, as the last failed charge found it. Set only when `status` is `unpaid`, or `stopped` for the payment it stopped on. Null on every other status, on one the merchant stopped, and when Mesub cannot name the cause."
           },
           "stop_reason": {
             "type": ["string", "null"],
-            "enum": ["out_of_retries", "retry_deadline_passed", "authority_closed", null],
-            "description": "Why it stopped. Set only when `status` is `stopped`. Null on every other status, and on a subscription that stopped before Mesub recorded why.\n\n- `out_of_retries`: every retry of the missed payment failed. The subscription stays open on Solana: the subscriber can come back, or cancel it and close it once the period ends.\n- `retry_deadline_passed`: on the Free tier, the last day to pay the missed payment passed.\n- `authority_closed`: the wallet closed the account that lets Mesub charge it, for good. Nobody can charge this subscription again, and the subscriber cannot come back on it. They can close it now (`closable`) to get its deposit back."
+            "enum": [
+              "out_of_retries",
+              "retry_deadline_passed",
+              "authority_closed",
+              "merchant",
+              "trial_over",
+              null
+            ],
+            "description": "Why it stopped. Set only when `status` is `stopped`, but for `merchant`, kept once the subscription is `cancelled` or `ended`. Null on every other status, and on a subscription that stopped before Mesub recorded why.\n\n- `out_of_retries`: every retry of the missed payment failed. The subscription stays open on Solana: the subscriber can come back, or cancel it and close it once the period ends.\n- `retry_deadline_passed`: on the Free tier, the last day to pay the missed payment passed.\n- `authority_closed`: the wallet closed the account that lets Mesub charge it, for good. Nobody can charge this subscription again, and the subscriber cannot come back on it. They can close it now (`closable`) to get its deposit back.\n- `merchant`: the merchant stopped it: Mesub charges nothing more, `access_until` is the end of access the merchant chose, and neither the wallet nor the same `external_id` subscribes to the plan again unless the merchant lets them back.\n- `trial_over`: the subscriber cancelled a free trial and resumed it from their wallet, and that the resume is not known to come before the trial ended. Nothing is charged: they subscribe again to pay."
           },
           "payment_status": {
             "type": "string",
@@ -15725,6 +17258,16 @@
             "format": "date-time",
             "description": "When access ends unless a charge renews it. Never later than the plan's end date, where access stops for everybody. Null while `access` is false. On a subscription whose charges are blocked (`blocked_since`), the date access ends if nothing is collected by then: the end of the period after the one paid for, or sooner when the cause is the plan's setup, the end of the grace the plan gives a late payment. With `source` `purchase`: the end of the pass, null for a lifetime purchase, which never ends."
           },
+          "trial_days": {
+            "type": ["integer", "null"],
+            "minimum": 1,
+            "description": "How many free days the subscription began with, before its first charge. As the wallet signed it, a checkout nobody signed yet included, and kept once the trial is over. Null without a free trial, never left out."
+          },
+          "trial_ends_at": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "When its free trial ends, and its first charge is due: the moment it landed on Solana plus `trial_days`. Kept once the trial is over. Null without a free trial, and while nobody signed it."
+          },
           "closable": {
             "type": "boolean",
             "description": "Whether the subscriber can close the subscription on Solana now, which returns its deposit to their wallet: a cancellation whose end has passed, a subscription that ended with its plan, or one stopped with `stop_reason` `authority_closed`. As Mesub last knew the chain: the close reads the chain again, and may still be refused."
@@ -15733,6 +17276,11 @@
             "type": ["string", "null"],
             "format": "date-time",
             "description": "When the subscriber can close it, if not now: the end of the period a cancellation set. Null when `closable` is true, and when no date is known yet: a running subscription, or one stopped with `out_of_retries`, must be cancelled first. As Mesub last knew the chain, like `closable`."
+          },
+          "resume_until": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "Until when the subscriber can [resume](/reference/manage/resume) it. Only there when `status` is `cancelled`, and left out of every other answer. The sooner of the end the cancellation set on Solana and `access_until`. Null when it can no longer be resumed: it was cancelled with a payment missed, its free trial is over with nothing paid, or its merchant stopped it. The subscriber then subscribes again, once the merchant lets them back in the last case. After a free trial the wallet took back around its end, while Mesub looks for the time it did: the end set on Solana, and resuming settles it with nothing to sign. As Mesub last knew the chain: the resume reads the chain again, and may still be refused."
           },
           "next_charge_at": {
             "type": ["string", "null"],
@@ -15800,6 +17348,7 @@
           "mint",
           "token",
           "period_hours",
+          "trial_days",
           "network",
           "status",
           "available",
@@ -15876,6 +17425,11 @@
             "type": "integer",
             "description": "The length of a period, in hours. 720 is thirty days."
           },
+          "trial_days": {
+            "type": ["integer", "null"],
+            "minimum": 1,
+            "description": "How many free days a new subscriber gets before the first charge. A wallet that had a subscription to this plan before gets none. Null when the plan gives no free trial, never left out."
+          },
           "network": {
             "type": "string",
             "enum": ["devnet", "mainnet-beta"],
@@ -15888,7 +17442,7 @@
           },
           "available": {
             "type": "boolean",
-            "description": "Whether it takes new subscribers now: active, before its end date, and the project not full."
+            "description": "Whether it takes new subscribers now: active, before its end date, and the project not full. On a plan with a free trial, it says so for a new subscriber: false too when nobody can start that trial now, or when the plan would end before it. A returning subscriber, who gets no trial, may still subscribe."
           },
           "ends_at": {
             "type": ["string", "null"],
@@ -15907,6 +17461,7 @@
           "end_reason",
           "late_reason",
           "stop_reason",
+          "reopened_at",
           "access",
           "payment_status",
           "blocked_since",
@@ -15923,6 +17478,8 @@
           "next_retry_number",
           "retries_allowed",
           "access_until",
+          "trial_days",
+          "trial_ends_at",
           "closable",
           "closable_from",
           "created_at",
@@ -15937,6 +17494,7 @@
             "type": "string",
             "enum": [
               "pending",
+              "trialing",
               "active",
               "unpaid",
               "cancelled",
@@ -15946,7 +17504,7 @@
               "expired",
               "superseded"
             ],
-            "description": "Where it stands. Unlike `GET /v1/access`, may be `expired`: a checkout nobody signed. `cancelled` while the cancellation runs, `ended` once its end passed. For a few minutes after a plan's end date it can still read `active` or `unpaid` with `access` false, never `ended` with `access` true."
+            "description": "Where it stands. Unlike `GET /v1/access`, may be `expired`: a checkout nobody signed, or whose transaction never landed. `trialing` is a subscription in its free trial, on Solana with nothing paid. `cancelled` while the cancellation runs, `ended` once its end passed. For a few minutes after a plan's end date it can still read `active` or `unpaid` with `access` false, never `ended` with `access` true."
           },
           "paused": {
             "type": "boolean",
@@ -15968,12 +17526,24 @@
           "late_reason": {
             "type": ["string", "null"],
             "enum": ["insufficient_balance", "approval_revoked", "authority_closed", null],
-            "description": "Why a payment is late, as the last failed charge found it. Set only when `status` is `unpaid`, or `stopped` for the payment it stopped on. Null on every other status, and when Mesub cannot name the cause."
+            "description": "Why a payment is late, as the last failed charge found it. Set only when `status` is `unpaid`, or `stopped` for the payment it stopped on. Null on every other status, on one the merchant stopped, and when Mesub cannot name the cause."
           },
           "stop_reason": {
             "type": ["string", "null"],
-            "enum": ["out_of_retries", "retry_deadline_passed", "authority_closed", null],
-            "description": "Why it stopped. Set only when `status` is `stopped`. Null on every other status, and on a subscription that stopped before Mesub recorded why.\n\n- `out_of_retries`: every retry of the missed payment failed. The subscription stays open on Solana: the subscriber can come back, or cancel it and close it once the period ends.\n- `retry_deadline_passed`: on the Free tier, the last day to pay the missed payment passed.\n- `authority_closed`: the wallet closed the account that lets Mesub charge it, for good. Nobody can charge this subscription again, and the subscriber cannot come back on it. They can close it now (`closable`) to get its deposit back."
+            "enum": [
+              "out_of_retries",
+              "retry_deadline_passed",
+              "authority_closed",
+              "merchant",
+              "trial_over",
+              null
+            ],
+            "description": "Why it stopped. Set only when `status` is `stopped`, but for `merchant`, kept once the subscription is `cancelled` or `ended`. Null on every other status, and on a subscription that stopped before Mesub recorded why.\n\n- `out_of_retries`: every retry of the missed payment failed. The subscription stays open on Solana: the subscriber can come back, or cancel it and close it once the period ends.\n- `retry_deadline_passed`: on the Free tier, the last day to pay the missed payment passed.\n- `authority_closed`: the wallet closed the account that lets Mesub charge it, for good. Nobody can charge this subscription again, and the subscriber cannot come back on it. They can close it now (`closable`) to get its deposit back.\n- `merchant`: the merchant stopped it: Mesub charges nothing more, `access_until` is the end of access the merchant chose, and neither the wallet nor the same `external_id` subscribes to the plan again unless the merchant lets them back.\n- `trial_over`: the subscriber cancelled a free trial and resumed it from their wallet, and that the resume is not known to come before the trial ended. Nothing is charged: they subscribe again to pay."
+          },
+          "reopened_at": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "Since when you let a customer you stopped come back ([Reopen](/reference/subscriptions/reopen)), while they have not. Null once they did, once you stopped them again, and on any subscription you did not stop. An event says it as the subscription stood then: it does not know of a customer who came back on another wallet."
           },
           "access": {
             "type": "boolean",
@@ -16060,6 +17630,16 @@
             "format": "date-time",
             "description": "When access ends unless a charge renews it. Never later than the plan's end date, where access stops for everybody. Null while `access` is false. On a subscription whose charges are blocked (`blocked_since`), the date access ends if nothing is collected by then: the end of the period after the one paid for, or sooner when the cause is the plan's setup, the end of the grace the plan gives a late payment."
           },
+          "trial_days": {
+            "type": ["integer", "null"],
+            "minimum": 1,
+            "description": "How many free days the subscription began with, before its first charge. As the wallet signed it, a checkout nobody signed yet included, and kept once the trial is over. Null without a free trial, never left out."
+          },
+          "trial_ends_at": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "When its free trial ends, and its first charge is due: the moment it landed on Solana plus `trial_days`. Kept once the trial is over. Null without a free trial, and while nobody signed it."
+          },
           "closable": {
             "type": "boolean",
             "description": "Whether the subscriber can close the subscription on Solana now, which returns its deposit to their wallet: a cancellation whose end has passed, a subscription that ended with its plan, or one stopped with `stop_reason` `authority_closed`. As Mesub last knew the chain: the close reads the chain again, and may still be refused."
@@ -16069,6 +17649,11 @@
             "format": "date-time",
             "description": "When the subscriber can close it, if not now: the end of the period a cancellation set. Null when `closable` is true, and when no date is known yet: a running subscription, or one stopped with `out_of_retries`, must be cancelled first. As Mesub last knew the chain, like `closable`."
           },
+          "resume_until": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "Until when the subscriber can [resume](/reference/manage/resume) it. Only there when `status` is `cancelled`, and left out of every other answer. The sooner of the end the cancellation set on Solana and `access_until`. Null when it can no longer be resumed: it was cancelled with a payment missed, its free trial is over with nothing paid, or its merchant stopped it. The subscriber then subscribes again, once the merchant lets them back in the last case. After a free trial the wallet took back around its end, while Mesub looks for the time it did: the end set on Solana, and resuming settles it with nothing to sign. As Mesub last knew the chain: the resume reads the chain again, and may still be refused."
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -16077,7 +17662,7 @@
           "confirmed_at": {
             "type": ["string", "null"],
             "format": "date-time",
-            "description": "When its first payment landed."
+            "description": "When it landed on Solana: with its first payment, or at the start of its free trial."
           },
           "deposit": {
             "type": ["object", "null"],
@@ -16307,7 +17892,9 @@
           "last_valid_block_height",
           "transaction_expires_at",
           "costs",
-          "terms"
+          "terms",
+          "trial_days",
+          "no_charge_until"
         ],
         "properties": {
           "subscription": {
@@ -16357,6 +17944,16 @@
           },
           "sponsor_declined": {
             "$ref": "#/components/schemas/SponsorDeclined"
+          },
+          "trial_days": {
+            "type": ["integer", "null"],
+            "minimum": 1,
+            "description": "The length of the free trial this checkout starts with, in days, as its terms say it. The transaction then opens the subscription and pays nothing. Null on a checkout without a trial, whose first period is paid in the transaction, or is not to be paid (`no_charge_until`)."
+          },
+          "no_charge_until": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "Set when you let back a customer you had stopped (`reopen`, or [Reopen](/reference/subscriptions/reopen)) whose paid period or free trial is not over: they go on with it. The transaction pays nothing, and Mesub charges nothing before this date. Your page must say so instead of announcing a payment. Null on every other checkout, one on another wallet than the one that paid and one with a free trial included: `trial_days` says it."
           }
         }
       },
@@ -16373,7 +17970,7 @@
           },
           "reason_code": {
             "type": "string",
-            "description": "Why, for a program: present exactly when `reason` is. Stable and in snake case, never reworded. An open family rather than a closed list: Mesub adds codes without a new version, so keep a default branch. Known today:\n\n- `not_our_transaction`: the signature is not of a transaction Mesub co-signed over terms the wallet signed for this subscription.\n- `transaction_failed`: the transaction landed and the chain refused it: nothing it held happened.\n- `transaction_expired`: its blockhash ran out before it landed: it never will.\n- `nothing_landed`: on a submit, no subscription stands at its address yet: it stays `pending`.\n- `subscription_not_on_chain`: on a cancel or a resume, the subscription no longer exists on chain.\n- `subscription_mismatch`: what landed names another wallet, plan, amount or billing period than the subscription reserved, which is now `failed`.\n- `dev_not_running`: Mesub's own Dev plan landed cancelled or part paid, and is now `failed`.\n- `earlier_subscription_running`: a comeback paid while the subscription it came back over ran again: Mesub was told and sorts it out.\n- `subscription_remade`: on a submit, it landed, and the subscription was closed and made again without Mesub since: now `failed`.\n- `cancellation_not_landed`: the subscription stands on chain with no cancellation.\n- `resume_not_landed`: the subscription stands on chain still cancelled.\n- `close_not_landed`: the subscription still stands on chain.\n- `subscription_changed`: the subscription moved on while the cancellation was read, and was left as it is.\n- `subscription_not_cancelled`: on a resume, the subscription is no longer cancelled: nothing to resume.\n- `cancelled_subscription_remade`: on a resume, the subscription cancelled was closed and made again without Mesub since: it stays `cancelled`.\n- `resume_unverified`: on a resume, the subscription on chain cannot be told to be the one cancelled: it stays `cancelled`.",
+            "description": "Why, for a program: present exactly when `reason` is. Stable and in snake case, never reworded. An open family rather than a closed list: Mesub adds codes without a new version, so keep a default branch. Known today:\n\n- `not_our_transaction`: the signature is not of a transaction Mesub co-signed over terms the wallet signed for this subscription.\n- `transaction_failed`: the transaction landed and the chain refused it: nothing it held happened.\n- `transaction_expired`: its blockhash ran out before it landed: it never will.\n- `nothing_landed`: on a submit, no subscription stands at its address yet: it stays `pending`.\n- `subscription_not_on_chain`: on a cancel or a resume, the subscription no longer exists on chain.\n- `subscription_mismatch`: what landed names another wallet, plan, amount or billing period than the subscription reserved, which is now `failed`.\n- `dev_not_running`: Mesub's own Dev plan landed cancelled or part paid, and is now `failed`.\n- `earlier_subscription_running`: a comeback paid while the subscription it came back over ran again: Mesub was told and sorts it out.\n- `subscription_remade`: on a submit, it landed, and the subscription was closed and made again without Mesub since: now `failed`.\n- `cancellation_not_landed`: the subscription stands on chain with no cancellation.\n- `resume_not_landed`: the subscription stands on chain still cancelled.\n- `close_not_landed`: the subscription still stands on chain.\n- `subscription_changed`: the subscription moved on while the cancellation was read, and was left as it is.\n- `subscription_not_cancelled`: on a resume, the subscription is no longer cancelled: nothing to resume.\n- `cancelled_subscription_remade`: on a resume, the subscription cancelled was closed and made again without Mesub since: it stays `cancelled`.\n- `resume_unverified`: on a resume, the subscription on chain cannot be told to be the one cancelled: it stays `cancelled`.\n- `trial_over`: on a resume, it is not known to have landed before the free trial ended: the subscription is `stopped`, and nothing is charged.\n- `resume_undated`: on a resume, the chain does not say yet whether it landed before the free trial ended: it stays `cancelled`, and Mesub checks again, for about half an hour after that end.\n- `trial_unverified`: on a submit, the subscription landed with its free trial, and Mesub could not read when it started: it stays `pending`. Send the same submit again in a moment, or let Mesub settle it within the hour.\n- `return_unverified`: on a submit, a return after a free trial, or after the merchant stopped the subscription, landed, and Mesub could not read its dates: it stays `pending`. Do not have the customer pay again: send the same submit again in a moment, or let Mesub settle it within the hour.",
             "examples": [
               "not_our_transaction",
               "transaction_failed",
@@ -16390,13 +17987,61 @@
               "subscription_changed",
               "subscription_not_cancelled",
               "cancelled_subscription_remade",
-              "resume_unverified"
+              "resume_unverified",
+              "trial_over",
+              "resume_undated",
+              "trial_unverified",
+              "return_unverified"
             ]
           }
         },
         "dependentRequired": {
           "reason": ["reason_code"],
           "reason_code": ["reason"]
+        }
+      },
+      "StoppedSubscription": {
+        "type": "object",
+        "required": ["subscription", "cut"],
+        "properties": {
+          "subscription": {
+            "$ref": "#/components/schemas/Subscription"
+          },
+          "cut": {
+            "type": ["object", "null"],
+            "required": ["kind", "from", "until"],
+            "description": "The days of access the stop took from the subscriber, so that you can refund them if you wish. Null when it took none.",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": ["paid", "trial"],
+                "description": "`paid`: days they paid for. `trial`: days left of their free trial, which nothing paid for."
+              },
+              "from": {
+                "type": "string",
+                "format": "date-time",
+                "description": "When the access ended."
+              },
+              "until": {
+                "type": "string",
+                "format": "date-time",
+                "description": "When it would have ended: the end of the period paid for or of the free trial, or the plan's end date when it comes first."
+              }
+            }
+          }
+        }
+      },
+      "ReopenedSubscription": {
+        "type": "object",
+        "required": ["subscription", "reopened"],
+        "properties": {
+          "subscription": {
+            "$ref": "#/components/schemas/Subscription"
+          },
+          "reopened": {
+            "type": "integer",
+            "description": "How many stopped subscriptions to this plan the customer may now come back over: this one, and theirs on other wallets. 0 once they are back."
+          }
         }
       },
       "UnsignedTransaction": {
@@ -16510,6 +18155,9 @@
               "subscription.access_revoked",
               "subscription.paused",
               "subscription.unpaused",
+              "subscription.trial_ending",
+              "subscription.trial_converted",
+              "subscription.trial_not_converted",
               "purchase.paid"
             ],
             "description": "The event's name, as its webhook is named."
@@ -16581,7 +18229,7 @@
         "properties": {
           "reason": {
             "type": "string",
-            "description": "wallet_failed, wallet_expired, customer_failed, org_failed, org_failed_in_flight, global_failed, rent or plan_ending; more may come."
+            "description": "wallet_failed, wallet_expired, customer_failed, org_failed, org_failed_in_flight, global_failed, rent, plan_ending or trial (Mesub never pays for a subscription that starts with a free trial); more may come."
           },
           "message": {
             "type": "string"
@@ -16820,7 +18468,7 @@
           },
           "available": {
             "type": "boolean",
-            "description": "Whether a buyer can pay it now: `active`, and the project under the paid purchases its tier allows. A purchase of it opened while it is false is refused."
+            "description": "Whether a buyer can pay it now: `active`, the project under the paid purchases its tier allows, and the wallet it pays able to take the payment when last read (its token account neither missing nor frozen). A checkout build reads it; while it is false, creating a checkout link or editing the offer reads it again, so it turns true once the account is back. A purchase of it opened while it is false is refused."
           },
           "token": {
             "type": ["string", "null"],
@@ -16923,7 +18571,7 @@
             "description": "Its offers, every status.",
             "items": {
               "type": "object",
-              "required": ["id", "name", "status"],
+              "required": ["id", "name", "status", "available"],
               "properties": {
                 "id": {
                   "type": "string"
@@ -16935,6 +18583,10 @@
                   "type": "string",
                   "enum": ["active", "stopped", "archived"],
                   "description": "`active` sells. `stopped`: the plans of its access stopped, and it stopped with them. `archived`: taken down. Neither sells; paid purchases keep their access."
+                },
+                "available": {
+                  "type": "boolean",
+                  "description": "Whether a buyer can pay it now, as `available` on the offer itself."
                 }
               }
             }
@@ -17032,6 +18684,29 @@
             "$ref": "#/components/schemas/Purchase"
           }
         }
+      },
+      "TrialLengthError": {
+        "description": "The body of a 400: an `Error`, and, with `trial_length_unavailable` only, the nearest lengths of free trial the plan can give. The two fields are left out under every other code.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Error"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "shorter_trial_days": {
+                "type": ["integer", "null"],
+                "minimum": 1,
+                "description": "The longest free trial shorter than the one refused that fits, in days. `null` when none does."
+              },
+              "longer_trial_days": {
+                "type": ["integer", "null"],
+                "minimum": 1,
+                "description": "The shortest free trial longer than the one refused that fits, in days. `null` when none does."
+              }
+            }
+          }
+        ]
       }
     },
     "parameters": {
@@ -17049,7 +18724,7 @@
         "name": "Mesub-Client-Features",
         "in": "header",
         "required": false,
-        "description": "What your client takes, a comma-separated list. `signs-first`: it has the wallet sign a cancel, resume or close without sending it (`signTransaction`) when the answer says `signs_first`, and hands it to `POST .../submit`. Read and logged only: it changes no answer. Whether you send it or not, Mesub pays the network fee when it can, and says so with `signs_first` and `fee_paid_by`.",
+        "description": "What your client takes, a comma-separated list. `signs-first`: it has the wallet sign a cancel, resume or close without sending it (`signTransaction`) when the answer says `signs_first`, and hands it to `POST .../submit`. It changes no answer: whether you send it or not, Mesub pays the network fee when it can, and says so with `signs_first` and `fee_paid_by`. `trial`: it shows a checkout that starts with a free trial for what it is, nothing paid now. Without it, such a checkout is refused with `trial_client_outdated`.",
         "schema": {
           "type": "string"
         },
