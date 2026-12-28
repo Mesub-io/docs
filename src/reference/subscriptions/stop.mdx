@@ -1,0 +1,163 @@
+---
+$schema: https://holocron.so/frontmatter.json
+title: "Stop a subscription"
+sidebarTitle: "Stop a subscription"
+description: "Stops one of your subscribers, for good: Mesub charges nothing more, and refunds nothing. You say when their access ends."
+api: "POST /v1/subscriptions/{id}/stop"
+hideTitle: true
+gridGap: 36
+---
+
+import { Endpoint } from '../../components/api/endpoint'
+
+<Aside full>
+
+<RequestExample>
+
+```bash title="cURL" lines=false
+curl -X POST "https://api.mesub.io/v1/subscriptions/cmg1x0abc0001/stop" \
+  -H "Authorization: Bearer $MESUB_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+  "access": "period_end"
+}'
+```
+```js title="fetch" lines=false
+const response = await fetch('https://api.mesub.io/v1/subscriptions/cmg1x0abc0001/stop', {
+    method: 'POST',
+    headers: {
+        Authorization: `Bearer ${process.env.MESUB_API_KEY}`,
+        'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+        access: "period_end"
+    }),
+});
+
+if (!response.ok) {
+    const { code, retryable } = await response.json();
+    // branch on `code`
+}
+const data = await response.json();
+```
+
+</RequestExample>
+
+<ResponseExample>
+
+```json title="200" lines=false
+{
+    "subscription": {
+        "id": "cmg1x0abc0001",
+        "status": "stopped",
+        "paused": false,
+        "end_reason": null,
+        "late_reason": null,
+        "stop_reason": "merchant",
+        "reopened_at": null,
+        "access": false,
+        "payment_status": "none",
+        "blocked_since": null,
+        "blocked_reason": null,
+        "plan": "pro",
+        "wallet": "9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin",
+        "email": "ada@example.com",
+        "external_id": "user_42",
+        "current_period_start": "2026-01-01T00:00:00.000Z",
+        "current_period_end": "2026-01-31T00:00:00.000Z",
+        "next_charge_at": null,
+        "next_retry_at": null,
+        "retry_deadline": null,
+        "next_retry_number": null,
+        "retries_allowed": null,
+        "access_until": null,
+        "trial_days": null,
+        "trial_ends_at": null,
+        "closable": false,
+        "closable_from": null,
+        "created_at": "2026-01-01T00:00:00.000Z",
+        "confirmed_at": "2026-01-01T00:00:05.000Z",
+        "deposit": {
+            "paid_by": "wallet",
+            "comes_back_to": "wallet"
+        }
+    },
+    "cut": {
+        "kind": "paid",
+        "from": "2026-01-15T00:00:00.000Z",
+        "until": "2026-01-31T00:00:00.000Z"
+    }
+}
+```
+```json title="400" lines=false
+{
+    "statusCode": 400,
+    "message": [
+        "access must be one of now, period_end"
+    ],
+    "error": "Bad Request",
+    "code": "invalid_request",
+    "retryable": false,
+    "request_id": "req_7Hq2LxVb9TzK4mWc1RpN6sYd"
+}
+```
+```json title="401" lines=false
+{
+    "statusCode": 401,
+    "message": "Send your API key as a bearer token.",
+    "error": "Unauthorized",
+    "code": "missing_api_key",
+    "retryable": false,
+    "request_id": "req_7Hq2LxVb9TzK4mWc1RpN6sYd"
+}
+```
+```json title="404" lines=false
+{
+    "statusCode": 404,
+    "message": "No subscription of yours under that id.",
+    "error": "Not Found",
+    "code": "subscription_not_found",
+    "retryable": false,
+    "request_id": "req_7Hq2LxVb9TzK4mWc1RpN6sYd"
+}
+```
+```json title="409" lines=false
+{
+    "statusCode": 409,
+    "message": "This subscription is over already, so there is nothing to stop.",
+    "error": "Conflict",
+    "code": "subscription_not_active",
+    "retryable": false,
+    "request_id": "req_7Hq2LxVb9TzK4mWc1RpN6sYd"
+}
+```
+```json title="429" lines=false
+{
+    "statusCode": 429,
+    "message": "ThrottlerException: Too Many Requests",
+    "error": "Too Many Requests",
+    "code": "rate_limited",
+    "retryable": true,
+    "request_id": "req_7Hq2LxVb9TzK4mWc1RpN6sYd"
+}
+```
+
+</ResponseExample>
+
+</Aside>
+
+<Endpoint id="stopSubscription">
+
+Stops one of your subscribers, for good: Mesub charges nothing more, and refunds nothing. You say when their access ends.
+
+They do not come back on their own. Their open checkouts of this plan expire, but for one below, and neither their wallet nor the same `external_id` on another wallet subscribes to the plan again (`stopped_by_merchant`), even once the subscription is cancelled or closed. To let them back, [reopen](./reopen.mdx) the subscription: they subscribe again from your page. Or [create](./create.mdx) the new one yourself with `reopen: true`. Without an `external_id`, only the wallet is known: the same person can subscribe with another one.
+
+A subscription that is late, or that stopped after missed payments, can be stopped too, which keeps its customer out. So can a cancelled one that still runs: it stays `cancelled`, with `stop_reason` at `merchant`.
+
+Called again, it answers the same, and takes back a reopening nobody used yet. It can bring the end of the access forward, never put it back: `period_end` after `now` changes nothing.
+
+A checkout they had already signed may still be paid on Solana. It stays `pending`, usually for a few minutes, until Mesub knows. If it was paid, it becomes a subscription `stopped` like this one, with `subscription.stopped`: it is never charged again, and its `access` lasts for the days paid. Stop it with `now` to end them sooner. If it started a free trial, it becomes `stopped` too, without access. If nothing landed, it becomes `expired`.
+
+The authorisation stays open on Solana until the subscriber cancels it, and the wallet that owns the plan could still charge it until then. Mesub mails the subscriber to say so, when it knows their address.
+
+</Endpoint>

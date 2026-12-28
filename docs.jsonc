@@ -112,7 +112,9 @@
                   "reference/subscriptions/list",
                   "reference/subscriptions/retrieve",
                   "reference/subscriptions/attempts",
-                  "reference/subscriptions/retry"
+                  "reference/subscriptions/retry",
+                  "reference/subscriptions/stop",
+                  "reference/subscriptions/reopen"
                 ]
               },
               {
@@ -147,6 +149,9 @@
                 "group": "Events",
                 "pages": [
                   "reference/webhooks/subscription-created",
+                  "reference/webhooks/subscription-trial-ending",
+                  "reference/webhooks/subscription-trial-converted",
+                  "reference/webhooks/subscription-trial-not-converted",
                   "reference/webhooks/subscription-renewal-upcoming",
                   "reference/webhooks/subscription-renewed",
                   "reference/webhooks/subscription-payment-failed",

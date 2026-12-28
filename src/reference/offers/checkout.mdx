@@ -2,7 +2,7 @@
 $schema: https://holocron.so/frontmatter.json
 title: "Create a checkout link"
 sidebarTitle: "Create a checkout link"
-description: "A link for one customer to pay one offer, on Mesub's checkout page: they connect a wallet and pay, with no Mesub account. You get back the customer's open..."
+description: "Make a link from an email only once the customer proved it (a code you mailed, a signed-in session), or name them by external_id. Whoever holds a link made..."
 api: "POST /v1/offers/{id}/checkouts"
 hideTitle: true
 gridGap: 36
@@ -145,9 +145,11 @@ const data = await response.json();
 
 <Endpoint id="createCheckout">
 
-A link for one customer to pay one offer, on Mesub's checkout page: they connect a wallet and pay, with no Mesub account. You get back the customer's open purchase of the offer (the one they already have for the same email and URLs, or a new one) and a new link to it.
+**Make a link from an email only once the customer proved it** (a code you mailed, a signed-in session), or name them by `external_id`. Whoever holds a link made from an email nobody proved can learn whether that email bought: the Pay button of its page answers `offer_already_paid` or `lifetime_already_held` when it did, and so does this route to your server (do not show that refusal to someone who has not proved the email).
 
-The link never expires: a purchase left unpaid for 30 minutes is closed, and opening its link opens a fresh one. It shows neither `external_id` nor `email`.
+A link for one customer to pay one offer, on Mesub's checkout page: they connect a wallet and pay, with no Mesub account. You get back the customer's open purchase of the offer and a new link to it. A customer named by `external_id` gets back the one they already have for the same email and URLs, or a new one. A customer named by `email` alone gets a new purchase with each link: whoever typed the email holds the link, so two links of one email never share a payment.
+
+The link never expires: a purchase left unpaid for 30 minutes is closed, and opening its link opens a fresh one. It shows neither `external_id` nor `email`. For a customer named by `email` alone, it shows nothing of their other purchases or subscriptions either: no pass end, no plan, and never that the email paid already. A payment they may not make is refused when the customer asks for the transaction, before anything is signed.
 
 A customer pays a lifetime offer once: once paid, a new link is refused with `offer_already_paid`. A pass may be bought again, and runs after the customer's passes of the same access still running. A customer holding lifetime access to what an offer grants, bought through any offer of the access (an alias's included), cannot buy a pass or another lifetime of it: `lifetime_already_held`.
 

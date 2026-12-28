@@ -65,6 +65,7 @@ const data = await response.json();
         "end_reason": "closed",
         "late_reason": null,
         "stop_reason": null,
+        "reopened_at": null,
         "access": false,
         "payment_status": "none",
         "blocked_since": null,
@@ -81,6 +82,8 @@ const data = await response.json();
         "next_retry_number": null,
         "retries_allowed": null,
         "access_until": null,
+        "trial_days": null,
+        "trial_ends_at": null,
         "closable": false,
         "closable_from": null,
         "created_at": "2026-01-01T00:00:00.000Z",
@@ -159,6 +162,6 @@ const data = await response.json();
 
 <Endpoint id="submitCloseSubscription">
 
-Sends the close transaction the wallet signed first, when `POST .../close` answered `signs_first: "wallet"`: Mesub pays its network fee. Mesub holds it to the transaction it built, byte for byte: the wallet may only add a compute budget, within the priority fee Mesub pays, and Lighthouse assertions on the subscriber's own wallet, token account and mint, never on the clock. Mesub's fee payer signs it, Mesub sends it, then settles it as [the confirmation](./confirm-close.mdx) does, waiting for the chain up to 90 seconds. Safe to send again: the same transaction is settled again, never signed twice, and sent again only when it never reached the network.
+Sends the close transaction the wallet signed first, when `POST .../close` answered `signs_first: "wallet"`: Mesub pays its network fee. Mesub holds it to the transaction it built, byte for byte: the wallet may only add a compute budget, within the priority fee Mesub pays, and Lighthouse assertions on the subscriber's own wallet, token account and mint, never on the clock. The wallet may also put a newer blockhash in place of Mesub's, as some wallets do: Mesub takes it when it can read how long that blockhash lives, and refuses an older one as expired. Mesub's fee payer signs it, Mesub sends it, then settles it as [the confirmation](./confirm-close.mdx) does, waiting for the chain up to 90 seconds. Safe to send again: the same transaction is settled again, never signed twice, and sent again only when it never reached the network.
 
 </Endpoint>

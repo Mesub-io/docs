@@ -2,7 +2,7 @@
 $schema: https://holocron.so/frontmatter.json
 title: "subscription.stopped"
 sidebarTitle: "subscription.stopped"
-description: "subscription.stopped webhook from Mesub: Mesub stopped charging after missed payments. data.stop_reason says why: out_of_retries, retry_deadline_passed or..."
+description: "subscription.stopped webhook from Mesub: Mesub stopped charging this subscription. data.stop_reason says why: after missed payments, out_of_retries,..."
 hideTitle: true
 gridGap: 36
 ---
@@ -30,6 +30,7 @@ import { More } from '../../components/api/more'
         "end_reason": null,
         "late_reason": "insufficient_balance",
         "stop_reason": "out_of_retries",
+        "reopened_at": null,
         "access": false,
         "payment_status": "none",
         "blocked_since": null,
@@ -46,6 +47,8 @@ import { More } from '../../components/api/more'
         "next_retry_number": null,
         "retries_allowed": null,
         "access_until": null,
+        "trial_days": null,
+        "trial_ends_at": null,
         "closable": false,
         "closable_from": null,
         "created_at": "2026-01-01T00:00:00.000Z",
@@ -80,9 +83,11 @@ if (event.type === 'subscription.stopped') {
 
 <Endpoint id="webhook_subscription_stopped">
 
-Mesub stopped charging after missed payments. `data.stop_reason` says why: `out_of_retries`, `retry_deadline_passed` or `authority_closed`.
+Mesub stopped charging this subscription. `data.stop_reason` says why: after missed payments, `out_of_retries`, `retry_deadline_passed` or `authority_closed`; because you stopped it, `merchant`; or because its free trial was over, `trial_over`.
 
 <More>
+
+With `merchant`, you may receive a second one for a customer you stopped once. It is about another subscription: the same `data.external_id` if you gave one, but another `data.id`, and often another `data.wallet`. Its customer signed that checkout just before you stopped them, and the payment was found after. Its `subscription.created` comes with it, and `detail.first_payment` there says what was paid, null when nothing was. Nothing more is charged for it. `data.access_until` is the end of the days it paid for: [stop](../subscriptions/stop.mdx) that `data.id` with `access: "now"` to end them sooner.
 
 Mesub posts this to every endpoint of the project subscribed to it. Answer with a 2xx within 10 seconds.
 
